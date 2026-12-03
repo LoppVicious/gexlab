@@ -40,7 +40,8 @@ const lq = {
   merc: null, sym: store.get("lqSym", "BTC"), tf: store.get("lqTf", "1D"),
   exOff: new Set(String(store.get("lqExOff", "")).split(",").filter(Boolean)),
   levOff: new Set(String(store.get("lqLevOff3", "")).split(",").filter(Boolean)),
-  // porVista (Classic, interruptor Colors by view): el rojo es lo mas cargado de lo que se ve; apagado, de todo el mapa
+  // porVista (Classic, interruptor Colors by view): el color es la fuerza de cada casilla (frente a lo mas cargado de su
+  // vela, como las fotos de NexoTrade) medida frente a la mas fuerte de lo que se ve; apagado, la fuerza tal cual
   porVista: String(store.get("lqPorVista", "1")) !== "0",
   min: +store.get("lqMin6", 10), zonas: +store.get("lqZonas", 70), vida: "1", dis: store.get("lqDis", "heat") === "clasico" ? "clasico" : "heat",
   datos: null, clave: "", at: 0, res: null, resClave: "", img: null, imgClave: "",
@@ -401,11 +402,11 @@ const lqAnchoPerfil = (ancho) => Math.round(Math.min(170, Math.max(60, ancho * 0
 
 // paleta por escalones (colores del tema, C.liq): turquesa, verde, amarillo y rojo; lo que no llega a la intensidad
 // minima queda en el fondo, sin color (antes un morado claro lo cubria todo y las bandas no se separaban). La posicion
-// es la fraccion del mas cargado de la vista
+// es la fuerza (0-1); los escalones, los de la leyenda de NexoTrade (35, 60 y 80)
 function lqHex(c) { const n = parseInt(String(c).slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
 function lqPaleta() {
   const e = C.liq.escalones;
-  return [0, 0.42, 0.7, 0.9].map((x, j) => [x, lqHex(e[j])]);
+  return [0, 0.35, 0.6, 0.8].map((x, j) => [x, lqHex(e[j])]);
 }
 // Classic: alto en pixeles de cada celda (y ancho de la rejilla); la ultima fila y columna de cada celda va algo mas
 // oscura, como una cuadricula, para que las bandas se lean como bloques
@@ -453,10 +454,9 @@ function lqEscala() {
     $("lqEscalaTxt").textContent = mx > 0 ? `Least to most loaded in view (yellow: ${lqUsd(mx)}+)` : "Least to most loaded in view";
     return;
   }
-  const w = 100 / e.length;
-  $("lqEscalaBarra").style.background = `linear-gradient(90deg, ${e.map((x, j) => `${rgb(x[1])} ${j * w}% ${(j + 1) * w}%`).join(", ")})`;
-  const donde = lq.porVista ? "in view" : "on the whole map";
-  $("lqEscalaTxt").textContent = mx > 0 ? `Least to most loaded ${donde} (red: ${lqUsd(mx * e[e.length - 1][0])}+)` : `Least to most loaded ${donde}`;
+  $("lqEscalaBarra").style.background = `linear-gradient(90deg, ${e.map((x, j) => `${rgb(x[1])} ${x[0] * 100}% ${(e[j + 1] ? e[j + 1][0] : 1) * 100}%`).join(", ")})`;
+  $("lqEscalaTxt").textContent = lq.porVista ? "Strength: each candle against its own strongest level, then against the strongest in view"
+    : "Strength: each candle against its own strongest level";
 }
 
 // tramos de precio (de menor a mayor) que caen entre dos filas de pantalla
@@ -468,20 +468,24 @@ function lqTramosEntre(serie, yArriba, yAbajo) {
   return [Math.max(0, Math.min(lo, hi)), Math.min(B - 1, Math.max(lo, hi))];
 }
 
-// lo mas cargado de todo el mapa, una vez por calculo
-function lqMaxTotal() {
-  if (lq.mxTotalClave !== lq.resClave) {
-    const g = lq.res.gZ;
-    let m = 0;
-    for (let i = 0; i < g.length; i++) if (g[i] > m) m = g[i];
-    lq.mxTotal = m; lq.mxTotalClave = lq.resClave;
+// Classic: lo mas cargado de cada vela (todos los precios), una vez por calculo. La fuerza de una casilla es su valor
+// frente al de su vela, como las fotos de NexoTrade (en cada una, su franja mas fuerte vale 100): cada momento tiene
+// su rojo aunque valga pocos dolares, y el de despues de una caida no queda apagado por los grupos grandes de antes
+function lqMaxCol() {
+  if (lq.mxColClave !== lq.resClave) {
+    const r = lq.res, n = r.n, m = new Float64Array(n);
+    for (let b = 0; b < r.B; b++) for (let t = 0; t < n; t++) { const v = r.gZ[b * n + t]; if (v > m[t]) m[t] = v; }
+    lq.mxCol = m; lq.mxColClave = lq.resClave;
   }
-  return lq.mxTotal;
+  return lq.mxCol;
 }
+// fuerza (0-1) del valor v en la vela t
+const lqFuerza = (v, t) => { const m = lqMaxCol()[t]; return m > 0 ? v / m : 0; };
 
 // mapa de la vista: filas de lqFila() pixeles con el tramo mas cargado de cada una (r.gZ) y una columna por vela
-// visible (o por pixel si hay mas velas que pixeles). El color es relativo a lo que se ve: el mas cargado de la vista
-// es rojo y cada casilla toma el escalon de su fraccion; la intensidad minima, igual. En Classic la imagen sale a un
+// visible (o por pixel si hay mas velas que pixeles). Classic pinta la fuerza (lqFuerza) y, con Colors by view, la mas
+// fuerte de la vista es rojo; Heatmap, los dolares por percentiles de la vista. La intensidad minima es una fraccion de
+// esa escala. En Classic la imagen sale a un
 // pixel por pixel de pantalla (para la cuadricula) y `extra` pixeles a la derecha repiten la ultima vela: lo pendiente
 // sigue hasta el eje de precios, debajo del perfil
 function lqPintar(serie, ancho, alto, c0, c1, extra = 0) {
@@ -504,6 +508,7 @@ function lqPintar(serie, ancho, alto, c0, c1, extra = 0) {
       // el tramo mas cargado de la fila (no la suma): al alejar el zoom una fila abarca mas tramos
       let v = 0;
       for (let b = tr[0]; b <= tr[1]; b++) if (g[b * n + t] > v) v = g[b * n + t];
+      if (!h) v = lqFuerza(v, t);
       val[f * outC + k] = v;
       if (v > mx) mx = v;
     }
@@ -511,8 +516,8 @@ function lqPintar(serie, ancho, alto, c0, c1, extra = 0) {
   // Heatmap: se ve el `zonas` % mas cargado de lo pintado y el amarillo empieza en el percentil 99,5 de la vista: un
   // bloque cargado llega entero a amarillo, no solo su raya mayor. Cada tramo con su color, sin difuminar ni sumar
   // zonas de precio (las dos cosas emborronaban las bandas en nubes)
-  // Classic sin Colors by view: la escala es lo mas cargado de todo el mapa (todas las velas y precios), fija al mover
-  if (!h && !lq.porVista) mx = lqMaxTotal();
+  // Classic sin Colors by view: la fuerza tal cual (lo mas cargado de cada vela es rojo), fija al mover
+  if (!h && !lq.porVista) mx = 1;
   let umbral = (lq.min / 100) * mx, fA = -1, fB = -1;
   if (h && mx > 0) {
     for (let f = 0; f < nb && fA < 0; f++) for (let k = 0; k < outC; k++) if (val[f * outC + k] > 0) { fA = f; break; }
@@ -807,7 +812,7 @@ function lqTip(prm) {
     const tz = lqTramosEntre(lq.serie, prm.point.y - 8, prm.point.y + 8) || tr;
     for (let b = tz[0]; b <= tz[1]; b++) mx = Math.max(mx, r.gZ[b * r.n + t]);
     if (!(mx > 0)) return fuera();
-  } else if (!(mx > (lq.min / 100) * (lq.mxVista || 0))) return fuera();   // solo sobre lo que se ve pintado
+  } else if (!(lqFuerza(mx, t) > (lq.min / 100) * (lq.mxVista || 0))) return fuera();   // solo sobre lo que se ve pintado
   // el desglose: los niveles de la banda alrededor del cursor (8 px a cada lado; cada nivel se reparte en varios
   // tramos, asi que una fila de 2 px casi nunca contiene su precio central)
   const ancho = lqTramosEntre(lq.serie, prm.point.y - 8, prm.point.y + 8) || tr;
@@ -848,6 +853,7 @@ function lqLectura() {
   // lo mismo que pinta el mapa ahora (con la intensidad minima): las lineas y los grupos siempre caen sobre una franja
   let mxUlt = 0;
   for (let b = 0; b < r.B; b++) mxUlt = Math.max(mxUlt, r.gZ[b * r.n + r.n - 1]);
+  // (en Classic, fuerza de la ultima vela frente a su mas cargado; no depende de la vista, para que no cambie al mover)
   const umbral = lqHeat() ? 0 : (lq.min / 100) * mxUlt;
   const pr = LQ_MODELO.presion(r, precio, pct, umbral), g = LQ_MODELO.grupos(r, precio, 3, pct * 2, umbral);
   lqNivelesClave(g);

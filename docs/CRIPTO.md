@@ -203,7 +203,11 @@ para cualquier activo del top 250 de CoinGecko con perpetuos en Binance, Bybit, 
 - **Dibujo** (`lqPintar`), como mapaliquidaciones.com: filas de 2 px (`LQ_BANDA`) con el tramo más cargado de los que
   caen en cada una, una columna por vela visible, y color relativo a la vista: el más cargado de lo que se ve es rojo
   y cada casilla toma el escalón de su fracción (`lqPaleta`, colores del tema: azul casi del fondo, azul, verde, ámbar
-  y rojo, desde 0, 30, 50, 72 y 92 %). Al hacer zoom o desplazarse se recalcula. La intensidad mínima (10 % por
+  y rojo, desde 0, 30, 50, 72 y 92 %). Al hacer zoom o desplazarse se recalcula. **Classic** pinta la fuerza, como
+  NexoTrade: cada casilla frente a lo más cargado de su vela (`lqMaxCol`, `lqFuerza`; en cada vela su franja más
+  fuerte vale 1), con escalones en 35, 60 y 80 % (los de su leyenda) y, con Colors by view, frente a la más fuerte de
+  la vista; sin él, la fuerza tal cual. Así cada momento tiene su rojo y lo de después de una caída no queda apagado
+  por los grupos grandes de antes. Su fuerza guardada casa con la nuestra casi lineal (potencia 0,8). La intensidad mínima (10 % por
   defecto, `lqMin6`) también es relativa a la vista. La vista inicial: un día en 5 min, tres en 15 min, una semana en
   1 h, un mes en 4 h y ocho meses en diario. Leyenda: los cinco escalones y desde cuántos dólares es rojo en la vista.
   Por defecto, todos los apalancamientos (`lqLevOff3`); ocultar uno solo quita sus franjas. Colores del tema en `C.liq` (`app.js`, `THEME_EXTRA`): fondo morado,

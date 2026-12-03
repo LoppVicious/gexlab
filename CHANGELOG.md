@@ -3,7 +3,7 @@
 Una entrada por día, la más reciente arriba: fecha, título y qué cambia para el usuario (**Añadido**, **Cambiado**,
 **Corregido**). Cada push de ese día amplía la entrada del día. Los detalles técnicos están en los commits.
 
-## 2026-12-03 — Mapa de liquidaciones más claro y con el OI bien medido en las caídas
+## 2026-12-03 — Mapa de liquidaciones más claro, con el OI bien medido en las caídas y una fiabilidad que se puede creer
 
 **Añadido**
 - **Crypto > Liquidations, colores por fuerza e interruptor Colors by view** (fuerza en Classic y Heatmap; el
@@ -49,6 +49,12 @@ Una entrada por día, la más reciente arriba: fecha, título y qué cambia para
   pintaba nada entre 52.500 y 57.000 tras la caída. Ahora el cambio se mide en monedas y se valora al precio de la
   vela: aparecen los cortos abiertos en la caída (de unos 44 a 244 millones entre 52.500 y 57.000) y las bandas
   previas ya no se encogen solo porque baje el precio. En las subidas fuertes deja de inventar posiciones nuevas.
+- **Crypto > Liquidations, fiabilidad del modelo:** en el diseño Heatmap salía muy baja (0,07 a 0,46) porque juzgaba
+  horas anteriores a las posiciones que dibuja; ahora las liquidaciones previstas son las mismas en los dos diseños.
+  Además se calculan con más apalancamientos (de 5x a 125x), con las entradas repartidas por toda la vela y
+  liquidándose poco a poco a medida que el precio entra en cada banda, también en la misma vela en que se abren.
+  En 80 días de 1 h: BTC 0,81, ETH 0,79, SOL 0,76, HYPE 0,74, UNI 0,72, LINK 0,69, AAVE 0,67, ONDO 0,65 y BNB 0,64
+  (antes, en Classic, de 0,49 a 0,72).
 
 ## 2026-11-26 — Expected moves con volumen de la acción, Takes a todo el ancho y con gráficos en oscuro, y mapa de liquidaciones igual en todas las temporalidades
 

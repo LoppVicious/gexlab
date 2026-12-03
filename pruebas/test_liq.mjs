@@ -14,7 +14,7 @@ test("un largo a 10x se liquida cuando el precio cae un 10 % y cuenta como liqui
   velas.push({ t: 30, o: 100, h: 100, l: 85, c: 86, v: 100, bv: 50 });   // caida al 85
   const oi = velas.map((_, i) => (i >= 1 ? 1000 : 0));
   oi[0] = 0;
-  const r = M.calcular(velas, oi, { levs: [{ L: 10, w: 1 }], vida: 1e9, mm: 0 });
+  const r = M.calcular(velas, oi, { levs: [{ L: 10, w: 1 }], levsPred: [{ L: 10, w: 1 }], anchoPred: 0, vida: 1e9, mm: 0 });
   assert.ok(r.predL[30] > 999 && r.predL[30] < 1001, `prevista ${r.predL[30]}`);   // 1.000 USD de largos a 90
   assert.equal(r.predS.reduce((a, b) => a + b, 0), 0);   // sin cortos: bv = v en la vela 1
   const vivoAntes = r.gL.filter((_, k) => k % r.n === 29).reduce((a, b) => a + b, 0);
@@ -303,4 +303,38 @@ test("proyectar: los niveles de la base de 1 h se dibujan igual en 4 h, 5 min y 
   const D = 86400, tD = [-2 * D, -D, 0, D], pD = M.proyectar(r, tB, tD, D, H);
   assert.deepEqual([...pD.col], [-1, -1, 23, 47]); assert.equal(pD.ini, 2); assert.equal(pD.desdeOI, 2);
   for (let b = 0; b < r.B; b++) { assert.equal(col(pD, b, 0), 0); assert.equal(col(pD, b, 3), col(r, b, n - 1)); }
+});
+
+test("liquidaciones previstas: la banda de entradas se liquida poco a poco y desde la misma vela", () => {
+  // vela 1: entradas de 90 a 110 (minimo y maximo), todo largos a 10x sin margen: liquidacion de 81 a 99
+  const velas = [vela(0, 100), { t: 1, o: 100, h: 110, l: 90, c: 100, v: 100, bv: 100 }];
+  for (let i = 2; i < 10; i++) velas.push(vela(i, 100));
+  velas.push({ t: 10, o: 100, h: 100, l: 95, c: 96, v: 100, bv: 50 });
+  const oi = velas.map((_, i) => (i >= 1 ? 1800 : 0));
+  const op = { levs: [{ L: 10, w: 1 }], levsPred: [{ L: 10, w: 1 }], anchoPred: 1, vida: 1e9, mm: 0 };
+  const r = M.calcular(velas, oi, op);
+  // la propia vela 1 baja a 90: liquida su banda de 99 a 90 (9/18 de 1.800 = 900); el 95 de la vela 10 ya estaba barrido
+  assert.ok(Math.abs(r.predL[1] - 900) < 1e-6, `misma vela ${r.predL[1]}`);
+  assert.ok(Math.abs(r.predL[10]) < 1e-6);
+  const v2 = [...velas];
+  v2[1] = { ...v2[1], l: 99.5 };   // sin mecha: entradas de 99,5 a 110, liquidacion de 89,55 a 99
+  const r2 = M.calcular(v2, oi, op), esperado = (1800 * (99 - 95)) / (99 - 89.55);
+  assert.ok(Math.abs(r2.predL[10] - esperado) < 1e-3, `parcial ${r2.predL[10]}`);   // barre de 99 a 95
+});
+
+test("las liquidaciones previstas no dependen de desde ni de los apalancamientos dibujados", () => {
+  const velas = Array.from({ length: 60 }, (_, i) => vela(i, 100 + 8 * Math.sin(i / 5)));
+  const oi = velas.map((_, i) => 1000 + i * 10);
+  const nivel = oi.map((x) => x * 3);   // OI total: los cierres no dependen de lo que se dibuja
+  const a = M.calcular(velas, oi, { vida: 1e9, giro: 1, nivel });
+  const b = M.calcular(velas, oi, { vida: 1e9, giro: 1, nivel, desde: 40, levs: [{ L: 25, w: 1 }] });
+  assert.ok(a.predL.some((x) => x > 0));
+  assert.deepEqual(Array.from(b.predL), Array.from(a.predL));
+  assert.deepEqual(Array.from(b.predS), Array.from(a.predS));
+});
+
+test("ajuste compara en la misma escala: multiplicar las previstas no cambia el acierto", () => {
+  const real = Array.from({ length: 60 }, (_, i) => (i % 4 ? i * 10 : 0));
+  const pred = real.map((x, i) => x + 5 + (i % 3));
+  assert.ok(Math.abs(M.ajuste(pred, real).r - M.ajuste(pred.map((x) => x * 300), real).r) < 1e-9);
 });

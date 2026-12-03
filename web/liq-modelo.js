@@ -10,7 +10,8 @@
       precio * (1 - 1/L + MM); de un corto, precio * (1 + 1/L - MM). Precio de entrada: (max + min + cierre) / 3, y
       con la opcion `ancho`, la cantidad se reparte entre las entradas posibles (parte central del rango de la vela).
    4. Un nivel vive hasta que el precio lo toca (min de una vela por debajo de un largo, max por encima de un corto):
-      entonces cuenta como liquidacion prevista en esa vela y desaparece.
+      entonces desaparece. Las liquidaciones previstas por vela se cuentan aparte, con mas apalancamientos y la banda
+      de entradas de cada vela (DENSO, o.levsPred, o.anchoPred: ver calcular).
    5. Cuando el OI baja, todos los niveles vivos se reducen en la fraccion del OI total que desaparece (posiciones
       cerradas; opcion `nivel`, el OI de cada vela), y todos pierden
       fuerza con el tiempo (vida media en velas): una posicion de hace meses casi seguro que ya no existe.
@@ -30,6 +31,16 @@ const LQ_MODELO = (() => {
   const MM = 0.005;   // margen de mantenimiento aproximado
   const VIVO_MIN = 0.25;   // un nivel se da por cerrado cuando le queda menos de esta fraccion (memoria y OI cerrado)
   const K_DEFECTO = 0.05;   // posiciones nuevas por USD negociado si no hay tramo con OI para calibrar
+  // apalancamientos de las liquidaciones previstas: 5x a 125x en 24 pasos (log), cada uno con el peso de APAL mas
+  // cercano repartido a partes iguales. Con los cinco de APAL las liquidaciones salian a saltos (cero en muchas velas)
+  const DENSO = (() => {
+    const Ls = [];
+    for (let k = 0; k < 24; k++) { const L = Math.round(5 * Math.pow(25, k / 23)); if (!Ls.includes(L)) Ls.push(L); }
+    const grupo = (L) => APAL.reduce((a, x) => (Math.abs(Math.log(x.L / L)) < Math.abs(Math.log(a.L / L)) ? x : a)).L;
+    const cuantos = new Map();
+    for (const L of Ls) cuantos.set(grupo(L), (cuantos.get(grupo(L)) || 0) + 1);
+    return Ls.map((L) => ({ L, w: APAL.find((x) => x.L === grupo(L)).w / cuantos.get(grupo(L)) }));
+  })();
 
   // suma por tiempo la historia de varios simbolos de una respuesta de Coinalyze: campo de cada punto
   function sumar(resp, campo) {
@@ -73,7 +84,7 @@ const LQ_MODELO = (() => {
     const binDe = (p) => { const b = Math.floor((Math.log(p) - lLo) / paso); return b >= 0 && b < B ? b : -1; };
 
     // posiciones nuevas y su lado
-    const nuevo = new Float64Array(n), dOI = new Float64Array(n), conOI = new Uint8Array(n);
+    const nuevo0 = new Float64Array(n), nuevo = new Float64Array(n), dOI = new Float64Array(n), conOI = new Uint8Array(n);
     for (let i = 0; i < n; i++) {
       if (i > 0 && oi[i] != null && oi[i - 1] != null) {
         dOI[i] = oi[i] - oi[i - 1];
@@ -88,7 +99,9 @@ const LQ_MODELO = (() => {
         nuevo[i] = velas[i].v * tip[i] * k;   // sin OI: volumen calibrado
       }
       // o.desde (indice de vela): antes no se abren posiciones (el diseno Heatmap mira solo las ultimas velas, como
-      // chartbeyond); el OI de esas velas sigue contando para cerrar y escalar lo que hay
+      // chartbeyond); el OI de esas velas sigue contando para cerrar y escalar lo que hay. nuevo0: lo abierto sin ese
+      // corte (cierres y liquidaciones previstas, que no dependen de lo que se dibuja)
+      nuevo0[i] = nuevo[i];
       if (i < (o.desde || 0)) nuevo[i] = 0;
     }
 
@@ -157,7 +170,7 @@ const LQ_MODELO = (() => {
       // el OI total de la vela anterior va valorado a su cierre: se lleva al de esta, como el cambio (dOI)
       const base = o.nivel && o.nivel[t - 1] > 0 ? (o.nivel[t - 1] * velas[t].c) / velas[t - 1].c : total;
       // lo cerrado: la bajada del OI o, con o.giro, lo abierto menos el cambio neto (abierto - cerrado = dOI)
-      const cierra = o.giro && conOI[t] ? nuevo[t] - dOI[t] : -dOI[t];
+      const cierra = o.giro && conOI[t] ? nuevo0[t] - dOI[t] : -dOI[t];
       const r = cierra > 0 && base > 0 ? Math.max(0.05, 1 - cierra / base) : 1;
       const f = dec * r;
       m *= f; M[t] = m;
@@ -173,7 +186,6 @@ const LQ_MODELO = (() => {
       for (const [lado, b0, b1, a, i, vis] of bajas[t]) {
         const vivo = M[i] > 0 ? (a * m) / M[i] : 0;
         total = Math.max(0, total - vivo);
-        if (lado) predS[t] += vivo; else predL[t] += vivo;
         if (!vis) continue;
         const S = lado ? SS : SL, q = vivo / (b1 - b0 + 1);
         for (let b = b0; b <= b1; b++) S[b] = Math.max(0, S[b] - q);
@@ -191,8 +203,51 @@ const LQ_MODELO = (() => {
       const e = isFinite(escala[t]) ? escala[t] : med;
       escala[t] = e;
       if (e === 1) continue;
-      predL[t] *= e; predS[t] *= e;
       for (let b = 0; b < B; b++) { gL[b * n + t] *= e; gS[b * n + t] *= e; }
+    }
+    // liquidaciones previstas por vela, aparte de los niveles del mapa: lo abierto en cada vela (sin o.desde, asi
+    // Classic y Heatmap preven lo mismo) con los apalancamientos de o.levsPred (DENSO) y cada uno repartido entre las
+    // entradas posibles (o.anchoPred del rango de la vela a cada lado del precio medio; 1, de minimo a maximo). Una
+    // banda se liquida poco a poco a medida que el precio entra en ella, desde la misma vela en que se abre (los de
+    // 100x se liquidan en la mecha de su propia vela), con la memoria y los cierres (M) desde que nacio. Antes, un nivel
+    // por apalancamiento y entera al tocar su precio: frente a las liquidaciones reales por vela (80 dias de 1 h, 3 dic.)
+    // r 0,49-0,72 en 9 activos; asi, 0,65-0,82. Lo vivo de esta cuenta se escala al OI de cada vela, como el mapa
+    const LP = (o.levsPred || DENSO).filter((x) => x.w > 0), pwP = LP.reduce((a, x) => a + x.w, 0), aP = o.anchoPred ?? 1;
+    const liqT = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      if (!(nuevo0[i] > 0)) continue;
+      const v = velas[i], fB = v.v > 0 ? Math.min(1, Math.max(0, v.bv / v.v)) : 0.5;
+      const eLo = tip[i] - (tip[i] - v.l) * aP, eHi = tip[i] + (v.h - tip[i]) * aP;
+      for (const [lado, parte] of [[0, fB], [1, 1 - fB]]) {
+        if (!(parte > 0)) continue;
+        const bandas = LP.map((x) => {
+          const f = lado ? 1 + 1 / x.L - mm : 1 - 1 / x.L + mm;
+          return { lo: eLo * f, hi: eHi * f, a: (nuevo0[i] * parte * x.w) / pwP, F: 0 };
+        });
+        let ext = lado ? -Infinity : Infinity, quedan = bandas.length;
+        for (let j = i; j < n && quedan; j++) {
+          const mj = M[j] / M[i];
+          if (mj < 0.01) break;   // casi todo cerrado o caducado
+          ext = lado ? Math.max(ext, velas[j].h) : Math.min(ext, velas[j].l);
+          for (const bd of bandas) {
+            if (bd.F >= 1) continue;
+            const dentro = lado ? ext - bd.lo : bd.hi - ext;   // cuanto de la banda ha barrido el precio
+            const F = bd.hi > bd.lo ? Math.min(1, Math.max(0, dentro / (bd.hi - bd.lo))) : dentro >= 0 ? 1 : 0;
+            if (F <= bd.F) continue;
+            const x = bd.a * (F - bd.F) * mj;
+            if (lado) predS[j] += x; else predL[j] += x;
+            liqT[j] += x; bd.F = F;
+            if (F >= 1) quedan--;
+          }
+        }
+      }
+    }
+    {
+      const tP = new Float64Array(n);
+      for (let t = 0, tot = 0; t < n; t++) { tot = Math.max(0, tot * (t ? M[t] / M[t - 1] : 1) + nuevo0[t] - liqT[t]); tP[t] = tot; }
+      const eP = Array.from(tP, (x, t) => (o.nivel && o.nivel[t] > 0 && x > 0 ? o.nivel[t] / x : NaN));
+      const ok = eP.filter((x) => isFinite(x)).sort((a, b) => a - b), md = ok.length ? ok[ok.length >> 1] : 1;
+      for (let t = 0; t < n; t++) { const e = isFinite(eP[t]) ? eP[t] : md; predL[t] *= e; predS[t] *= e; }
     }
     const eF = escala[n - 1] || 1;
     // niveles sueltos para dibujarlos como franjas de color fijo: inicio, fin (vela en que el precio lo toca o en que
@@ -343,12 +398,18 @@ const LQ_MODELO = (() => {
     return { arriba, abajo };
   }
 
-  // acierto: correlacion (log) entre liquidaciones previstas y reales por vela, solo velas con dato real
+  // acierto: correlacion (log) entre liquidaciones previstas y reales por vela, solo velas con dato real. Las previstas
+  // son de todo el OI y las reales solo de lo que publican los exchanges (en BTC, unas 20 veces menos; en ONDO, 300):
+  // antes del log se llevan a la escala de las reales (misma suma), porque log1p no da igual con un cero real en
+  // escalas distintas (en las altcoins, un 15-20 % de horas sin ninguna liquidacion real)
   function ajuste(pred, real) {
+    let sp = 0, sr = 0;
+    for (let i = 0; i < pred.length; i++) if (real[i] != null) { sp += pred[i]; sr += real[i]; }
+    const k = sp > 0 && sr > 0 ? sr / sp : 1;
     const xs = [], ys = [];
     for (let i = 0; i < pred.length; i++) {
       if (real[i] == null) continue;
-      xs.push(Math.log1p(pred[i])); ys.push(Math.log1p(real[i]));
+      xs.push(Math.log1p(pred[i] * k)); ys.push(Math.log1p(real[i]));
     }
     const n = xs.length;
     if (n < 20) return null;

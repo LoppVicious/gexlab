@@ -358,7 +358,7 @@ function lqCalcular(nuevos = false) {
     // siempre sobre la base de 1 h; despues, a las velas del marco que se ve
     const base = LQ_MODELO.calcular(vb, d.base.oi, { ver, levs: h ? LQ_DENSO : undefined, vida: cb.vida * +lq.vida,
       bins: h ? 2000 : 600, nivel: d.base.nivel,   // Heatmap: rejilla mas fina, para que cada nivel sea una raya
-      anchoMapa: h ? cb.am * LQ_AM_HEAT : cb.am, vidaMin: LQ_VIDA_MIN,
+      anchoMapa: h ? cb.am * LQ_AM_HEAT : cb.am, vidaMin: LQ_VIDA_MIN, giro: 1,
       escalaDesde: nb - cb.ver, desde: h ? nb - LQ_VELAS_HEAT : 0 });   // colores frente a lo que se ve al abrir, no a toda la historia
     lq.res = base && LQ_MODELO.proyectar(base, vb.map((v) => v.t), d.velas.map((v) => v.t), LQ_TF[d.tf].s, cb.s);
     lq.resClave = clave; lq.imgClave = "";

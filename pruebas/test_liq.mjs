@@ -148,6 +148,16 @@ test("una caida del precio con las mismas monedas de OI no cierra posiciones (OI
   assert.ok(Math.abs(col(20) / col(10) - 1) < 1e-6);   // el tope del OI abierto no recorta por el precio
 });
 
+test("con giro, una vela con volumen abre posiciones aunque el OI neto no suba, y cierra lo mismo", () => {
+  const velas = Array.from({ length: 30 }, (_, i) => vela(i, 100));
+  const oi = velas.map((_, i) => (i >= 1 ? 1000 : 0));   // sube en la vela 1 y luego queda plano
+  const sin = M.calcular(velas, oi, { levs: [{ L: 10, w: 1 }], vida: 1e9, mm: 0 });
+  const con = M.calcular(velas, oi, { levs: [{ L: 10, w: 1 }], vida: 1e9, mm: 0, giro: 1 });
+  const nacen = (r, i) => [...Array(r.niveles.N).keys()].filter((k) => r.niveles.i[k] === i).length;
+  assert.equal(nacen(sin, 10), 0);
+  assert.equal(nacen(con, 10), 2);   // un largo y un corto en una vela con el OI plano
+});
+
 test("enMapa da por nivel lo mismo que la rejilla del mapa (para el tooltip)", () => {
   const velas = [];
   for (let i = 0; i < 60; i++) velas.push(vela(i, 100 + 4 * Math.sin(i / 5), { bv: 40 + (i % 5) * 5 }));

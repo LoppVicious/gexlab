@@ -171,7 +171,13 @@ para cualquier activo del top 250 de CoinGecko con perpetuos en Binance, Bybit, 
      exchange que empieza tarde no cree un salto). El OI llega en USD: el cambio se mide en monedas (OI / cierre de la vela) y
      se valora al cierre de la vela nueva (`lqMontar` en `web/liq.js`); el cierre de posiciones (paso 5) y el tope del OI
      abierto (`oiEf`) también van en monedas. En USD una caída del precio parecía cierre de posiciones: BTC 3 dic., de
-     59.000 a 51.400 con +14.000 BTC de OI en Binance y el OI en USD a la baja, el mapa no abría nada en la caída. Antes del primer OI, volumen × factor calibrado con el tramo con OI.
+     59.000 a 51.400 con +14.000 BTC de OI en Binance y el OI en USD a la baja, el mapa no abría nada en la caída.
+     El cambio de OI de una vela es neto: lo que se abre y se cierra dentro se anula. La web usa `giro: 1`: a la subida
+     del OI se suma k × volumen (k, lo que abre de media cada dólar negociado, el mismo factor de antes del primer OI),
+     y lo cerrado en la vela es lo abierto menos el cambio neto. Con 80 días de 1 h al 3 dic., la correlación entre
+     liquidaciones previstas y reales sube en BTC de 0,649 a 0,716, en ETH de 0,607 a 0,721, en SOL de 0,581 a 0,706 y
+     en DOGE de 0,556 a 0,695 (casi igual con 0,5 o 2), y la forma frente a las fotos de NexoTrade de 0,774 a 0,813. En
+     BTC tras la caída, los cortos de 52.500 a 56.500 pasan de $126M a $183M (09:00: −$200M netos, no abría nada). Antes del primer OI, volumen × factor calibrado con el tramo con OI.
   2. Largos = parte compradora del volumen agresor (bv / v); cortos, el resto (la web, sin `lado`). Cada contrato
      nuevo tiene un largo y un corto, así que el reparto queda cerca de la mitad. Hasta el 3 dic. la web usaba
      `lado: 0.5` (mitad la dirección de la vela, 0,5 + 0,5 × cuerpo / rango), que ponía en cortos casi todo lo abierto

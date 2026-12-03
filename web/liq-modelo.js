@@ -3,7 +3,8 @@
    Estima donde estan los precios de liquidacion de las posiciones apalancadas abiertas, como Coinglass o Hyblock:
    1. Posiciones nuevas de cada vela: la subida del open interest (suma de los exchanges elegidos, medida en monedas y
       valorada al cierre de la vela: web/liq.js; en USD, una caida del precio parecia cierre de posiciones). Antes del
-      primer dato de OI, el volumen de la vela por un factor calibrado con el tramo que si tiene OI.
+      primer dato de OI, el volumen de la vela por un factor calibrado con el tramo que si tiene OI. Con la opcion
+      `giro`, a la subida del OI se suma lo que se abre y se cierra dentro de la vela: giro x ese factor x volumen.
    2. Largos y cortos: la parte del volumen agresor comprador (bv / v) son largos; el resto, cortos.
    3. Apalancamiento: cada posicion se reparte entre APAL (pesos supuestos). Liquidacion de un largo:
       precio * (1 - 1/L + MM); de un corto, precio * (1 + 1/L - MM). Precio de entrada: (max + min + cierre) / 3, y
@@ -73,11 +74,17 @@ const LQ_MODELO = (() => {
     const binDe = (p) => { const b = Math.floor((Math.log(p) - lLo) / paso); return b >= 0 && b < B ? b : -1; };
 
     // posiciones nuevas y su lado
-    const nuevo = new Float64Array(n), dOI = new Float64Array(n);
+    const nuevo = new Float64Array(n), dOI = new Float64Array(n), conOI = new Uint8Array(n);
     for (let i = 0; i < n; i++) {
       if (i > 0 && oi[i] != null && oi[i - 1] != null) {
         dOI[i] = oi[i] - oi[i - 1];
-        nuevo[i] = Math.max(0, dOI[i]);
+        // el cambio de OI es neto: lo que se abre y se cierra dentro de la vela se anula. o.giro suma esa parte con el
+        // volumen (giro x k x volumen, k: lo que abre de media cada dolar negociado). Con giro 1, en BTC, ETH, SOL y DOGE
+        // de 1 h (80 dias al 3 dic.) la correlacion con las liquidaciones reales sube de 0,56-0,65 a 0,70-0,72 y la forma
+        // del mapa frente a las 49 fotos de BTC de NexoTrade de 0,774 a 0,813; en la caida de BTC del 3 dic. aparecen
+        // los cortos abiertos en las velas con el OI a la baja (09:00: -$200M netos con la vela de 55.900 a 53.000)
+        nuevo[i] = Math.max(0, dOI[i]) + (o.giro || 0) * k * velas[i].v * tip[i];
+        conOI[i] = 1;
       } else if (desdeOI < 0 || i < desdeOI) {
         nuevo[i] = velas[i].v * tip[i] * k;   // sin OI: volumen calibrado
       }
@@ -150,7 +157,9 @@ const LQ_MODELO = (() => {
       // vivo del modelo). Suelo de 0,05: con 0 el factor acumulado seria 0 y los niveles posteriores no se podrian restar
       // el OI total de la vela anterior va valorado a su cierre: se lleva al de esta, como el cambio (dOI)
       const base = o.nivel && o.nivel[t - 1] > 0 ? (o.nivel[t - 1] * velas[t].c) / velas[t - 1].c : total;
-      const r = dOI[t] < 0 && base > 0 ? Math.max(0.05, 1 - -dOI[t] / base) : 1;
+      // lo cerrado: la bajada del OI o, con o.giro, lo abierto menos el cambio neto (abierto - cerrado = dOI)
+      const cierra = o.giro && conOI[t] ? nuevo[t] - dOI[t] : -dOI[t];
+      const r = cierra > 0 && base > 0 ? Math.max(0.05, 1 - cierra / base) : 1;
       const f = dec * r;
       m *= f; M[t] = m;
       // total: lo vivo de todos los apalancamientos (para la escala); SL y SS: solo los visibles

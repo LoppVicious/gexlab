@@ -26,6 +26,12 @@ Una entrada por día, la más reciente arriba: fecha, título y qué cambia para
   44 % de compras), y faltaban los largos que se abren al comprar la caída. Frente a un mes de fotos del mapa de
   NexoTrade, la forma casa mejor así y la parte de largos por debajo del precio se acerca a la suya.
 
+- **Crypto > Liquidations, posiciones abiertas dentro de cada vela:** el mapa solo contaba la subida neta del open
+  interest de cada hora, así que una hora en que se abren y cierran muchas posiciones (o en que el OI baja) no abría
+  nada. Ahora suma también lo que se abre con el volumen negociado. Las liquidaciones que prevé casan mejor con las
+  reales (en 80 días de BTC, ETH, SOL y DOGE, la correlación pasa de 0,56-0,65 a 0,70-0,72) y el mapa se parece más
+  al de NexoTrade.
+
 **Corregido**
 - **Crypto > Liquidations, posiciones nuevas en las caídas y subidas fuertes:** el mapa medía el open interest en
   dólares, así que una caída del precio parecía cierre de posiciones aunque se abrieran muchas. En la caída de BTC del

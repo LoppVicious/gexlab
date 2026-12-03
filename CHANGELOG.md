@@ -37,6 +37,12 @@ Una entrada por día, la más reciente arriba: fecha, título y qué cambia para
   las velas quedaban en una franja estrecha. Si esos grupos quedan fuera, siguen en la lectura de debajo del mapa.
 
 **Corregido**
+- **Crypto > Liquidations, el mapa del pasado es el que se veía entonces:** no se pintaban las franjas que el precio
+  tocaba en menos de 6 horas, y para saberlo el mapa miraba el futuro. En el histórico faltaban justo las franjas
+  cercanas que se liquidaban después, sobre todo de cortos. Ahora cada franja se ve desde que nace hasta que el precio
+  la toca, y las bandas de Classic son algo más estrechas. Frente a las liquidaciones reales de las 6 horas siguientes
+  (80 días de BTC, ETH, SOL y DOGE), lo que el mapa prevé en cortos pasa de 0,615 a 0,751 y en largos de 0,792 a
+  0,848. En el último mes de BTC, en cortos, de 0,597 a 0,793 (NexoTrade, 0,560).
 - **Crypto > Liquidations, posiciones nuevas en las caídas y subidas fuertes:** el mapa medía el open interest en
   dólares, así que una caída del precio parecía cierre de posiciones aunque se abrieran muchas. En la caída de BTC del
   3 de diciembre (de 59.000 a 51.400) el OI subió unos 14.000 BTC en Binance mientras en dólares bajaba, y el mapa no

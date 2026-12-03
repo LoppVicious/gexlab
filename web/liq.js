@@ -13,11 +13,13 @@ const LQ_LIB = "https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/light
 // los niveles son los mismos en todos los marcos. Antes cada marco calculaba con sus velas y su OI, y el cambio neto
 // de OI de una vela de 4 h borraba lo que se abria y cerraba dentro (BTC 26 nov: largos de 54.600 en 4 h, cortos de
 // 66.200 en 1 h). Solo la base lleva vida media (velas) y am (fraccion del rango de cada vela en que se reparten sus
-// niveles; en Heatmap, la cuarta parte, LQ_AM_HEAT: rayas nitidas que se agrupan en bandas, como chartbeyond)
+// niveles; en Heatmap, la mitad, LQ_AM_HEAT: rayas nitidas que se agrupan en bandas, como chartbeyond). am 0,3 (antes
+// 0,6): frente a las liquidaciones reales de las 6 h siguientes, en BTC, ETH, SOL y DOGE (80 dias al 3 dic.), lo que el
+// precio barre casa mejor con 0,3 (0,751 en cortos, 0,738 con 0,6, 0,709 sin reparto)
 const LQ_TF = {
   "5m": { iv: "5min", s: 300, dias: 7, ver: 288, nombre: "5 minutes" },
   "15m": { iv: "15min", s: 900, dias: 20, ver: 288, nombre: "15 minutes" },
-  "1h": { iv: "1hour", s: 3600, dias: 80, vida: 96, ver: 168, am: 0.6, nombre: "1 hour" },
+  "1h": { iv: "1hour", s: 3600, dias: 80, vida: 96, ver: 168, am: 0.3, nombre: "1 hour" },
   "4h": { iv: "4hour", s: 14400, dias: 330, ver: 180, nombre: "4 hours" },
   "1D": { iv: "daily", s: 86400, desde: 1567296000, ver: 240, nombre: "daily" },
 };
@@ -26,11 +28,10 @@ const LQ_BASE = "1h";
 // las lineas cambiaban al cambiar de marco)
 const LQ_RADIO = 0.1;
 const LQ_BANDA = 2;   // Heatmap: alto en pixeles de cada fila del mapa (Classic: LQ_CELDA)
-const LQ_AM_HEAT = 0.25;   // Heatmap: fraccion del reparto por vela (am) de Classic
+const LQ_AM_HEAT = 0.5;   // Heatmap: fraccion del reparto por vela (am) de Classic (0,15, como antes del 3 dic.)
 // Heatmap, como chartbeyond: solo las ultimas velas abren posiciones (su mapa de 4h empieza unos 140 dias atras; con
 // toda la historia, los largos de enero a junio llenaban de azul lo de debajo del precio)
 const LQ_VELAS_HEAT = 830;
-const LQ_VIDA_MIN = 6;   // velas: un nivel que el precio toca antes no se pinta
 // atajos: marco y apalancamientos de cada forma de operar
 const LQ_PRESET = {
   swing: { tf: "1D", levOff: ["50", "100"] },   // posiciones que aguantan semanas: niveles lejos del precio
@@ -358,7 +359,7 @@ function lqCalcular(nuevos = false) {
     // siempre sobre la base de 1 h; despues, a las velas del marco que se ve
     const base = LQ_MODELO.calcular(vb, d.base.oi, { ver, levs: h ? LQ_DENSO : undefined, vida: cb.vida * +lq.vida,
       bins: h ? 2000 : 600, nivel: d.base.nivel,   // Heatmap: rejilla mas fina, para que cada nivel sea una raya
-      anchoMapa: h ? cb.am * LQ_AM_HEAT : cb.am, vidaMin: LQ_VIDA_MIN, giro: 1,
+      anchoMapa: h ? cb.am * LQ_AM_HEAT : cb.am, giro: 1,
       escalaDesde: nb - cb.ver, desde: h ? nb - LQ_VELAS_HEAT : 0 });   // colores frente a lo que se ve al abrir, no a toda la historia
     lq.res = base && LQ_MODELO.proyectar(base, vb.map((v) => v.t), d.velas.map((v) => v.t), LQ_TF[d.tf].s, cb.s);
     lq.resClave = clave; lq.imgClave = "";
@@ -893,7 +894,7 @@ function lqLectura() {
     "interest, the buy/sell split of volume and typical leverage (5x to 100x), spread over the entry prices of each hourly candle. " +
     `The levels always come from 1-hour data, so they are the same on every timeframe; the candles only change how they are drawn.${inicio} ` +
     "Bands above the price are shorts, below are longs. A band grows while positions keep opening there and stays until price " +
-    `sweeps it (it shrinks if open interest falls); levels that price hit within ${LQ_VIDA_MIN} hours are left out. Colors are ` +
+    `sweeps it (it shrinks if open interest falls). Colors are ` +
     "relative to what is on screen, from blue (least) to red (the most loaded in view), so they change when you zoom or scroll; " +
     "Min. intensity in Settings hides the weaker bands. Price tends to travel toward big bands: the forced orders feed the move. " +
     "Hover a band to see its size, distance and leverage mix. " +

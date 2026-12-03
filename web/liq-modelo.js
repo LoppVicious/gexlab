@@ -19,8 +19,7 @@
    Opcion `ver` (lista de apalancamientos): el reparto, la escala al OI y la escala de color se calculan siempre con
    todos los de `levs`; los que no estan en `ver` solo se quitan de lo que se dibuja y de la lectura (rejillas, perfil,
    niveles), asi ocultar uno no cambia el tamano ni el color de los demas. Las liquidaciones previstas cuentan todos.
-   Opciones `zona` y `vidaMin`: rejilla de zonas `gZ` (suma de los tramos a +-zona; lo que se pinta y se lee) y
-   niveles que el precio toca antes de vidaMin velas fuera del dibujo.
+   Opcion `zona`: rejilla de zonas `gZ` (suma de los tramos a +-zona; lo que se pinta y se lee).
    Opcion `desde`: no se abren posiciones antes de esa vela.
    La web calcula siempre sobre velas de 1 h y `proyectar` lleva el resultado a las velas del marco que se ve: los
    niveles no dependen de la temporalidad.
@@ -219,10 +218,11 @@ const LQ_MODELO = (() => {
     const oiEf = oiM ? Float64Array.from({ length: n }, (_, t) => Math.max(oiM[t] || 0, oiM[t + 1] || 0)) : null;
     const desdeE = Math.min(Math.max(0, o.escalaDesde || 0), n - 1);
     const cada = Math.max(1, Math.floor((B * (n - desdeE)) / 60000));
-    // o.vidaMin: un nivel que el precio toca antes de esas velas no se pinta (ruido de pocas velas); si sigue vivo al
-    // final, si
-    const vidaMin = Math.max(0, o.vidaMin || 0);
-    const corto = (i, toque) => toque < n && toque - i < vidaMin;
+    // cada nivel se pinta desde que nace hasta que el precio lo toca, aunque sea enseguida: el mapa de cada vela es el
+    // que se veia entonces. Hasta el 3 dic. no se pintaban los que el precio tocaba antes de 6 velas (vidaMin), que
+    // miraba el futuro: en el historico faltaban justo los niveles cerca del precio que se liquidaban despues, y frente
+    // a las liquidaciones reales lo barrido en cortos casaba peor que la sola distancia recorrida (0,615 frente a 0,643;
+    // sin vidaMin, 0,738)
     // con el OI total (o.nivel), cada nivel se pinta con su OI nuevo (sin la escala de la memoria, que en los marcos
     // cortos se vacia en un dia y lo inflaba: en ETH de 15 min, $69B pintados con $7,7B de OI) y todo por un factor G
     // que hace que lo vivo en la ultima vela sume el OI de ese momento. Como en mapaliquidaciones.com, un nivel crece
@@ -235,7 +235,6 @@ const LQ_MODELO = (() => {
     const rejilla = (niveles) => {
       const g = new Float32Array(B * n);
       for (const [i, toque, pr, , a] of niveles) {
-        if (corto(i, toque)) continue;
         const x = pr / tip[i], v = velas[i];
         let b0 = binLibre(am ? x * (tip[i] - (tip[i] - v.l) * am) : pr), b1 = binLibre(am ? x * (tip[i] + (v.h - tip[i]) * am) : pr);
         if (b1 < 0 || b0 >= B) continue;
@@ -285,7 +284,7 @@ const LQ_MODELO = (() => {
     }
     muestra.sort((x, y) => x - y);
     const topeV = muestra.length ? muestra[Math.min(muestra.length - 1, Math.floor(muestra.length * 0.999))] : 1;
-    return { n, B, bordes, gL, gS, gV, gZ, rZ, vidaMin, G, topeV, predL, predS, finL: Float64Array.from(SL, (x) => x * eF), finS: Float64Array.from(SS, (x) => x * eF),
+    return { n, B, bordes, gL, gS, gV, gZ, rZ, G, topeV, predL, predS, finL: Float64Array.from(SL, (x) => x * eF), finS: Float64Array.from(SS, (x) => x * eF),
       niveles: { N, i: nivI, fin: nivFin, p: nivP, lado: nivLado, a: nivA, a0: nivA0, toque: nivToque, L: nivL }, oiEf,
       desdeOI, k, calibrado: sOI > 0, escalado: conE.length > 0 };
   }
@@ -295,7 +294,6 @@ const LQ_MODELO = (() => {
   function enMapa(res, k, t) {
     const nv = res.niveles, i = nv.i[k];
     if (t < i || t >= nv.toque[k]) return 0;
-    if (nv.toque[k] < res.n && nv.toque[k] - i < (res.vidaMin || 0)) return 0;   // vida corta: no se pinta
     const o = res.oiEf, base = o && o[i] > 0 ? o[i] : 0;
     let f = 1;
     if (base) for (let s = i; s <= t; s++) if (o[s] > 0 && o[s] < base * f) f = o[s] / base;

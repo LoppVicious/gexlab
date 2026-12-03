@@ -221,17 +221,14 @@ test("zonas: cada tramo de gZ suma los de gV a menos de la zona", () => {
   assert.ok(r.topeV >= sinZona.topeV);   // la escala sale de las sumas
 });
 
-test("vidaMin: un nivel que el precio toca enseguida no se pinta; uno vivo al final si", () => {
+test("un nivel que el precio toca enseguida se pinta hasta que lo toca (el mapa de cada vela es el de entonces)", () => {
   const velas = Array.from({ length: 12 }, (_, i) => vela(i, 100, i === 2 ? { l: 85 } : {}));
   const oi = [0, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000];
-  const col = (r, t) => { let s = 0; for (let b = 0; b < r.B; b++) s += r.gV[b * r.n + t]; return s; };
-  const base = M.calcular(velas, oi, { levs: [{ L: 10, w: 1 }], vida: 1e9 });
-  const corta = M.calcular(velas, oi, { levs: [{ L: 10, w: 1 }], vida: 1e9, vidaMin: 3 });
-  // en la vela 1 viven el largo (lo toca la vela 2) y el corto (nunca se toca)
-  assert.ok(col(corta, 1) > 0 && col(corta, 1) < col(base, 1));
-  assert.ok(Math.abs(col(corta, 11) - col(base, 11)) < 1e-6);   // el corto sigue igual
-  const k = [...corta.niveles.lado].findIndex((x) => x === 0);   // el largo
-  assert.equal(M.enMapa(corta, k, 1), 0);
+  const r = M.calcular(velas, oi, { levs: [{ L: 10, w: 1 }], vida: 1e9 });
+  const k = [...r.niveles.lado].findIndex((x) => x === 0);   // el largo de la vela 1, que toca la vela 2
+  assert.equal(r.niveles.toque[k], 2);
+  assert.ok(M.enMapa(r, k, 1) > 0);   // en la vela 1 se ve
+  assert.equal(M.enMapa(r, k, 2), 0);   // tocado: ya no
 });
 
 test("con OI, un nivel crece y se mantiene mientras vive, y lo vivo en la ultima vela suma el OI", () => {

@@ -196,15 +196,18 @@ para cualquier activo del top 250 de CoinGecko con perpetuos en Binance, Bybit, 
 - **Niveles sueltos** (`niveles` del modelo): inicio, fin (vela en que el precio lo toca o en que le queda menos de
   `VIVO_MIN`, una cuarta parte, por memoria y OI cerrado), precio, lado y tamaño al nacer con la escala del OI.
 - **Rejilla de dibujo** (`gV`), como mapaliquidaciones.com: cada nivel se reparte entre los precios de liquidación de
-  las entradas posibles de su vela (`anchoMapa`, la fracción del rango a cada lado del precio medio: 0,6 hasta 1 h, 0,3
-  en 4 h y 0,15 en diario), con su OI nuevo, topado por el OI que sigue abierto (mínimo del OI total desde que nació
+  las entradas posibles de su vela (`anchoMapa`, la fracción del rango a cada lado del precio medio; en la base de 1 h,
+  0,3 en Classic y 0,15 en Heatmap; hasta el 3 dic., 0,6 en Classic: con 0,3 lo que el precio barre casa mejor con las
+  liquidaciones reales en BTC, ETH, SOL y DOGE), con su OI nuevo, topado por el OI que sigue abierto (mínimo del OI total desde que nació
   frente al de entonces). Un nivel crece mientras se abren posiciones a ese precio y se mantiene hasta que el precio lo
   barre: no se apaga con la edad. Con el OI total (`nivel`), todo va por un factor `G` que hace que lo vivo en la última
   vela sume el OI de ese momento (sin ningún ajuste ya daba el 92 % en ETH de 1 h). Antes cada nivel se escalaba con la
   memoria, que en 15 min se vacía en un día, y ETH de 15 min sumaba $69B con $7,7B de OI; luego se probó repartir el
   OI de cada vela con la memoria, que apagaba las bandas con la edad y las dejaba a trozos. Sin OI total, tamaño al
-  nacer con la escala de la memoria. `enMapa` da lo mismo por nivel (sin `anchoMapa`, exacto), para el tooltip. Los
-  niveles que el precio toca antes de `vidaMin` velas (`LQ_VIDA_MIN`, 6) no entran. La memoria (`finL`, `finS`) ya no
+  nacer con la escala de la memoria. `enMapa` da lo mismo por nivel (sin `anchoMapa`, exacto), para el tooltip. Cada
+  nivel se pinta desde que nace hasta que el precio lo toca, aunque sea enseguida: el mapa de cada vela es el que se
+  veía entonces. Hasta el 3 dic. no entraban los que el precio tocaba antes de 6 velas (`vidaMin`), que miraba el
+  futuro y quitaba del histórico justo lo que se liquidaba después. La memoria (`finL`, `finS`) ya no
   se enseña. El modelo admite aún `zona` (suma de tramos a ±zona, `gZ`), que la web ya no usa: `gZ` es `gV`.
 - **Dibujo** (`lqPintar`), como mapaliquidaciones.com: filas de 2 px (`LQ_BANDA`) con el tramo más cargado de los que
   caen en cada una, una columna por vela visible, y color relativo a la vista: el más cargado de lo que se ve es rojo

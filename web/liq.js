@@ -351,11 +351,13 @@ function lqCalcular(nuevos = false) {
   // ocultar un apalancamiento solo quita sus franjas: el reparto y los colores siguen calculados con todos
   const ver = (h ? LQ_DENSO : LQ_MODELO.APAL).map((x) => x.L).filter((L) => !lq.levOff.has(String(lqGrupo(L))));
   const clave = [lq.clave, ver.join(","), lq.vida, lq.dis].join("|");
+  // largos y cortos por el volumen comprador (sin `lado`): frente a las 49 fotos de BTC de NexoTrade del mes al
+  // 3 dic., la forma del mapa casaba mejor (r 0,774 frente a 0,754 con lado 0.5) y la parte de largos tambien
   if (clave !== lq.resClave) {
     // siempre sobre la base de 1 h; despues, a las velas del marco que se ve
     const base = LQ_MODELO.calcular(vb, d.base.oi, { ver, levs: h ? LQ_DENSO : undefined, vida: cb.vida * +lq.vida,
       bins: h ? 2000 : 600, nivel: d.base.nivel,   // Heatmap: rejilla mas fina, para que cada nivel sea una raya
-      anchoMapa: h ? cb.am * LQ_AM_HEAT : cb.am, vidaMin: LQ_VIDA_MIN, lado: 0.5,
+      anchoMapa: h ? cb.am * LQ_AM_HEAT : cb.am, vidaMin: LQ_VIDA_MIN,
       escalaDesde: nb - cb.ver, desde: h ? nb - LQ_VELAS_HEAT : 0 });   // colores frente a lo que se ve al abrir, no a toda la historia
     lq.res = base && LQ_MODELO.proyectar(base, vb.map((v) => v.t), d.velas.map((v) => v.t), LQ_TF[d.tf].s, cb.s);
     lq.resClave = clave; lq.imgClave = "";

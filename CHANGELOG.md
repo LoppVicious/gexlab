@@ -17,6 +17,11 @@ Una entrada por día, la más reciente arriba: fecha, título y qué cambia para
   lo pendiente ahora (la última vela) por precio, en el color de su lado: cortos por encima del precio, largos por
   debajo. Antes sumaba todas las velas de la vista y usaba la paleta del mapa.
 
+- **Crypto > Liquidations, largos y cortos:** lo que se abre en cada vela se reparte según el volumen comprador, sin
+  la dirección de la vela. Antes, en una caída casi todo lo nuevo iba a cortos (BTC 3 dic.: un 29 % de largos con un
+  44 % de compras), y faltaban los largos que se abren al comprar la caída. Frente a un mes de fotos del mapa de
+  NexoTrade, la forma casa mejor así y la parte de largos por debajo del precio se acerca a la suya.
+
 **Corregido**
 - **Crypto > Liquidations, posiciones nuevas en las caídas y subidas fuertes:** el mapa medía el open interest en
   dólares, así que una caída del precio parecía cierre de posiciones aunque se abrieran muchas. En la caída de BTC del

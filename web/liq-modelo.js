@@ -95,9 +95,10 @@ const LQ_MODELO = (() => {
       // siempre esta entre 0,48 y 0,52, asi que repartia cada posicion a medias y llenaba de cortos lo que habia por
       // encima en cada subida (en ETH diario, mas liquidez arriba que abajo; mapaliquidaciones.com, al reves)
       const v = velas[i], cuerpo = v.h > v.l ? (v.c - v.o) / (v.h - v.l) : 0;
-      // o.lado numerico (0 a 1): peso de la direccion de la vela frente al volumen comprador. Solo la vela ponia
-      // casi todo lo abierto en un rebote en largos (BTC 1h, 21-22 nov: nada por encima); solo el volumen, al reves
-      // en ETH diario. A medias (la web) cuadra los dos con mapaliquidaciones.com
+      // o.lado numerico (0 a 1): peso de la direccion de la vela frente al volumen comprador. La web usa solo el
+      // volumen: cada contrato nuevo tiene un largo y un corto, y la vela (con 0.5, la web hasta el 3 dic.) ponia en
+      // cortos casi todo lo abierto en una caida (BTC 3 dic.: 29 % de largos con un 44 % de volumen comprador), lejos
+      // del mapa de NexoTrade (forma r 0,774 solo volumen, 0,754 a medias, 0,726 solo vela; 49 fotos de BTC)
       const wv = o.lado === "vela" ? 1 : typeof o.lado === "number" ? Math.min(1, Math.max(0, o.lado)) : 0;
       const fV = Math.min(1, Math.max(0, 0.5 + 0.5 * cuerpo)), fB = v.v > 0 ? Math.min(1, Math.max(0, v.bv / v.v)) : 0.5;
       const fc = wv * fV + (1 - wv) * fB;

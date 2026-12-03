@@ -172,10 +172,14 @@ para cualquier activo del top 250 de CoinGecko con perpetuos en Binance, Bybit, 
      se valora al cierre de la vela nueva (`lqMontar` en `web/liq.js`); el cierre de posiciones (paso 5) y el tope del OI
      abierto (`oiEf`) también van en monedas. En USD una caída del precio parecía cierre de posiciones: BTC 3 dic., de
      59.000 a 51.400 con +14.000 BTC de OI en Binance y el OI en USD a la baja, el mapa no abría nada en la caída. Antes del primer OI, volumen × factor calibrado con el tramo con OI.
-  2. Largos = parte compradora del volumen agresor (bv / v); cortos, el resto. La web usa `lado: 0.5`: mitad la
-     dirección de la vela (0,5 + 0,5 × cuerpo / rango) y mitad el volumen comprador. Solo el volumen (casi siempre
-     entre 0,48 y 0,52) repartía cada posición a medias y en ETH diario llenaba de cortos lo de arriba; solo la vela
-     ponía en largos casi todo lo abierto en un rebote y en BTC 1h (21-22 nov.) dejaba vacío lo de arriba.
+  2. Largos = parte compradora del volumen agresor (bv / v); cortos, el resto (la web, sin `lado`). Cada contrato
+     nuevo tiene un largo y un corto, así que el reparto queda cerca de la mitad. Hasta el 3 dic. la web usaba
+     `lado: 0.5` (mitad la dirección de la vela, 0,5 + 0,5 × cuerpo / rango), que ponía en cortos casi todo lo abierto
+     en una caída (BTC 3 dic.: 29 % de largos con un 44 % de volumen comprador). Frente a las 49 fotos de BTC de
+     NexoTrade del último mes (perfil en tramos de 2 % a ±12 % del precio), solo el volumen casa mejor: correlación de
+     la forma 0,774 (0,754 con `lado: 0.5`, 0,726 solo la vela) y parte por debajo 0,46 (NexoTrade 0,52; 0,44 antes).
+     Con reparto fijo al 50 %, 0,776: lo mismo. Sus pesos de apalancamiento (10x a 100x: 29/26/26/19 %) casan peor
+     que los nuestros (0,705). Las liquidaciones reales por lado no distinguen entre repartos (r por vela igual).
   3. Apalancamientos 5x, 10x, 25x, 50x y 100x con pesos 10/30/30/20/10 %; liquidación de un largo
      precio × (1 − 1/L + 0,5 %), de un corto precio × (1 + 1/L − 0,5 %); precio de entrada (máx + mín + cierre) / 3.
   4. Un nivel vive hasta que el precio lo toca; entonces cuenta como liquidación prevista de esa vela.
@@ -219,6 +223,10 @@ para cualquier activo del top 250 de CoinGecko con perpetuos en Binance, Bybit, 
   los marcos, `LQ_RADIO`; grupos a ±20 %) y «Nearest liquidity» (el más cercano de los grandes grupos a cada lado); en Details, los tres grupos más
   cargados a cada lado y la fiabilidad del modelo (Good, Fair o Weak según la correlación, en log, entre liquidaciones
   previstas y reales por vela; la r va en el texto).
+- **Referencia NexoTrade** (app.nexotrade.com, mapa de liquidaciones, solo BTC en 1 h y 4 h; visto el 3 dic.): modelo
+  propio en el servidor; la página trae las «fotos» ya calculadas (una cada 6 h y la última en directo): filas de
+  $20 a $40 con fuerza de 0 a 100 relativa a la foto y la hora en que nació cada franja. Velas de Bitget. Apalancamientos
+  10x, 25x, 50x y 100x, deducidos por la distancia de la franja al precio cuando nació. No da dólares.
 - **Modo PC** (`liq_local.py`): con `COINALYZE_API_KEY` en el entorno, igual que el Worker; sin ella, datos públicos
   de Binance (velas con volumen comprador y 30 días de OI), sin liquidaciones reales.
 

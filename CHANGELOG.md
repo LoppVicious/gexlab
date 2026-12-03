@@ -32,6 +32,10 @@ Una entrada por día, la más reciente arriba: fecha, título y qué cambia para
   reales (en 80 días de BTC, ETH, SOL y DOGE, la correlación pasa de 0,56-0,65 a 0,70-0,72) y el mapa se parece más
   al de NexoTrade.
 
+- **Crypto > Liquidations, eje de precios en Auto:** se ajusta a las velas que se ven, con algo de margen, como en
+  NexoTrade. Antes se estiraba hasta los dos grupos mayores (las líneas Shorts y Longs), y con uno lejos del precio
+  las velas quedaban en una franja estrecha. Si esos grupos quedan fuera, siguen en la lectura de debajo del mapa.
+
 **Corregido**
 - **Crypto > Liquidations, posiciones nuevas en las caídas y subidas fuertes:** el mapa medía el open interest en
   dólares, así que una caída del precio parecía cierre de posiciones aunque se abrieran muchas. En la caída de BTC del

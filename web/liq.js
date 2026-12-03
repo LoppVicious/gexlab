@@ -100,7 +100,7 @@ function lqVaciar() {
   if (!lq.chart) return;
   lq.serie.setData([]);
   for (const l of lq.lineas || []) lq.serie.removePriceLine(l);
-  lq.lineas = []; lq.extremos = null;
+  lq.lineas = [];
   $("lqIman").textContent = ""; $("lqRead").innerHTML = "";
   lq.heat.redraw(); lq.prof.redraw();
 }
@@ -641,11 +641,6 @@ function lqNivelesClave(g) {
   // hay lineas: los grupos se leen en la paleta y en la lectura de debajo
   if (arriba && !lqHeat()) linea(arriba, C.text, "Shorts");
   if (abajo && !lqHeat()) linea(abajo, C.text, "Longs");
-  // el eje de precios llega hasta esos dos grupos (como en mapaliquidaciones.com): si no, el mayor de cada lado
-  // quedaba fuera del grafico cuando estaba lejos de las velas (BTC diario: los largos de 54.679, a un 11 %)
-  const antes = lq.extremos;
-  lq.extremos = { lo: abajo ? abajo.p * 0.99 : null, hi: arriba ? arriba.p * 1.01 : null };
-  if (!antes || antes.lo !== lq.extremos.lo || antes.hi !== lq.extremos.hi) lq.serie.priceScale().applyOptions({ autoScale: true });
 }
 
 function lqChart() {
@@ -654,17 +649,12 @@ function lqChart() {
     autoSize: true, localization: { locale: "en-US" },
     timeScale: { rightOffset: 4, shiftVisibleRangeOnNewBar: false },
     crosshair: { mode: L.CrosshairMode.Normal },
-    rightPriceScale: { scaleMargins: { top: 0.05, bottom: 0.05 } },
+    // ajuste automatico (Auto): las velas que se ven con un 8 % de margen arriba y abajo, como NexoTrade. Antes llegaba
+    // hasta los dos grupos mayores (las lineas Shorts y Longs) y, con uno a un 19 % del precio (BTC 3 dic., cortos en
+    // 62.518), las velas quedaban en una franja estrecha; esos grupos siguen en la lectura de debajo y en sus lineas
+    rightPriceScale: { scaleMargins: { top: 0.08, bottom: 0.08 } },
   });
-  lq.serie = lq.chart.addSeries(L.CandlestickSeries, { priceLineVisible: true, lastValueVisible: true,
-    // ajuste automatico: las velas y los dos grupos mayores (lq.extremos, de lqNivelesClave)
-    autoscaleInfoProvider: (base) => {
-      const r = base(), x = lq.extremos;
-      if (!r || !r.priceRange || !x) return r;
-      if (x.lo != null) r.priceRange.minValue = Math.min(r.priceRange.minValue, x.lo);
-      if (x.hi != null) r.priceRange.maxValue = Math.max(r.priceRange.maxValue, x.hi);
-      return r;
-    } });
+  lq.serie = lq.chart.addSeries(L.CandlestickSeries, { priceLineVisible: true, lastValueVisible: true });
   lq.heat = new LqHeat(); lq.serie.attachPrimitive(lq.heat);
   lq.prof = new LqPerfil(); lq.serie.attachPrimitive(lq.prof);
   lq.marcas = new LqMarcas(); lq.serie.attachPrimitive(lq.marcas);

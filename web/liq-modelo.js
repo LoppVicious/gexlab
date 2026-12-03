@@ -1,7 +1,8 @@
 "use strict";
 /* ============================================================ Modelo del mapa de liquidaciones (Crypto)
    Estima donde estan los precios de liquidacion de las posiciones apalancadas abiertas, como Coinglass o Hyblock:
-   1. Posiciones nuevas de cada vela: la subida del open interest (USD, suma de los exchanges elegidos). Antes del
+   1. Posiciones nuevas de cada vela: la subida del open interest (suma de los exchanges elegidos, medida en monedas y
+      valorada al cierre de la vela: web/liq.js; en USD, una caida del precio parecia cierre de posiciones). Antes del
       primer dato de OI, el volumen de la vela por un factor calibrado con el tramo que si tiene OI.
    2. Largos y cortos: la parte del volumen agresor comprador (bv / v) son largos; el resto, cortos.
    3. Apalancamiento: cada posicion se reparte entre APAL (pesos supuestos). Liquidacion de un largo:
@@ -146,7 +147,8 @@ const LQ_MODELO = (() => {
     for (let t = 0; t < n; t++) {
       // posiciones cerradas: la fraccion del OI total que desaparece (o.nivel: OI de la vela anterior; sin el, lo
       // vivo del modelo). Suelo de 0,05: con 0 el factor acumulado seria 0 y los niveles posteriores no se podrian restar
-      const base = o.nivel && o.nivel[t - 1] > 0 ? o.nivel[t - 1] : total;
+      // el OI total de la vela anterior va valorado a su cierre: se lleva al de esta, como el cambio (dOI)
+      const base = o.nivel && o.nivel[t - 1] > 0 ? (o.nivel[t - 1] * velas[t].c) / velas[t - 1].c : total;
       const r = dOI[t] < 0 && base > 0 ? Math.max(0.05, 1 - -dOI[t] / base) : 1;
       const f = dec * r;
       m *= f; M[t] = m;
@@ -202,7 +204,9 @@ const LQ_MODELO = (() => {
     // limitado por el OI: si el OI total ha llegado a bajar a una fraccion del que habia al nacer, como mucho esa
     // fraccion de sus posiciones sigue abierta (minimo desde que nacio; una vela suelta a la baja no cuenta, suele ser
     // un hueco de datos). Sin ese tope, los niveles de una epoca de OI alto (que nunca se tocaron) dominaban la escala
-    const oiEf = o.nivel ? Float64Array.from({ length: n }, (_, t) => Math.max(o.nivel[t] || 0, o.nivel[t + 1] || 0)) : null;
+    // en monedas (OI en USD / cierre): en USD, una caida del precio recortaba todos los niveles como si se cerraran
+    const oiM = o.nivel ? o.nivel.map((x, t) => (x > 0 && velas[t] && velas[t].c > 0 ? x / velas[t].c : 0)) : null;
+    const oiEf = oiM ? Float64Array.from({ length: n }, (_, t) => Math.max(oiM[t] || 0, oiM[t + 1] || 0)) : null;
     const desdeE = Math.min(Math.max(0, o.escalaDesde || 0), n - 1);
     const cada = Math.max(1, Math.floor((B * (n - desdeE)) / 60000));
     // o.vidaMin: un nivel que el precio toca antes de esas velas no se pinta (ruido de pocas velas); si sigue vivo al

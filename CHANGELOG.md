@@ -3,7 +3,7 @@
 Una entrada por día, la más reciente arriba: fecha, título y qué cambia para el usuario (**Añadido**, **Cambiado**,
 **Corregido**). Cada push de ese día amplía la entrada del día. Los detalles técnicos están en los commits.
 
-## 2026-12-03 — Mapa de liquidaciones más claro
+## 2026-12-03 — Mapa de liquidaciones más claro y con el OI bien medido en las caídas
 
 **Añadido**
 - **Crypto > Liquidations, interruptor Colors by view** (diseño Classic): encendido, los colores se miden frente a lo
@@ -16,6 +16,14 @@ Una entrada por día, la más reciente arriba: fecha, título y qué cambia para
   dibuja como una cuadrícula de celdas y lo pendiente sigue hasta el eje de precios. El perfil de la derecha enseña
   lo pendiente ahora (la última vela) por precio, en el color de su lado: cortos por encima del precio, largos por
   debajo. Antes sumaba todas las velas de la vista y usaba la paleta del mapa.
+
+**Corregido**
+- **Crypto > Liquidations, posiciones nuevas en las caídas y subidas fuertes:** el mapa medía el open interest en
+  dólares, así que una caída del precio parecía cierre de posiciones aunque se abrieran muchas. En la caída de BTC del
+  3 de diciembre (de 59.000 a 51.400) el OI subió unos 14.000 BTC en Binance mientras en dólares bajaba, y el mapa no
+  pintaba nada entre 52.500 y 57.000 tras la caída. Ahora el cambio se mide en monedas y se valora al precio de la
+  vela: aparecen los cortos abiertos en la caída (de unos 44 a 244 millones entre 52.500 y 57.000) y las bandas
+  previas ya no se encogen solo porque baje el precio. En las subidas fuertes deja de inventar posiciones nuevas.
 
 ## 2026-11-26 — Expected moves con volumen de la acción, Takes a todo el ancho y con gráficos en oscuro, y mapa de liquidaciones igual en todas las temporalidades
 

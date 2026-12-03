@@ -168,7 +168,10 @@ para cualquier activo del top 250 de CoinGecko con perpetuos en Binance, Bybit, 
   (vida media, `anchoMapa`, vista) son ahora los de la base de 1 h salvo la vista inicial.
 - **Modelo** (`web/liq-modelo.js`, pruebas en `pruebas/test_liq.mjs`):
   1. Posiciones nuevas de cada vela: subida del OI sumando el cambio de cada perpetuo (no el nivel, para que un
-     exchange que empieza tarde no cree un salto). Antes del primer OI, volumen × factor calibrado con el tramo con OI.
+     exchange que empieza tarde no cree un salto). El OI llega en USD: el cambio se mide en monedas (OI / cierre de la vela) y
+     se valora al cierre de la vela nueva (`lqMontar` en `web/liq.js`); el cierre de posiciones (paso 5) y el tope del OI
+     abierto (`oiEf`) también van en monedas. En USD una caída del precio parecía cierre de posiciones: BTC 3 dic., de
+     59.000 a 51.400 con +14.000 BTC de OI en Binance y el OI en USD a la baja, el mapa no abría nada en la caída. Antes del primer OI, volumen × factor calibrado con el tramo con OI.
   2. Largos = parte compradora del volumen agresor (bv / v); cortos, el resto. La web usa `lado: 0.5`: mitad la
      dirección de la vela (0,5 + 0,5 × cuerpo / rango) y mitad el volumen comprador. Solo el volumen (casi siempre
      entre 0,48 y 0,52) repartía cada posición a medias y en ETH diario llenaba de cortos lo de arriba; solo la vela

@@ -137,6 +137,17 @@ test("en el mapa un nivel no vale mas que el OI que sigue abierto desde que naci
   assert.ok(Math.abs(col(12) / col(8) - 0.25) < 1e-6);   // un cuarto del OI: un cuarto del tamano
 });
 
+test("una caida del precio con las mismas monedas de OI no cierra posiciones (OI total en USD)", () => {
+  // el precio baja de 100 a 90 lejos de los niveles a 10x (liquidacion de largos a 90 y de cortos a 110 tras la vela 1,
+  // pero la caida es despues de que nazcan a 100 y va a 95); el OI en monedas no cambia: el total en USD baja un 5 %
+  const velas = Array.from({ length: 30 }, (_, i) => vela(i, i < 15 ? 100 : 95));
+  const oi = velas.map((_, i) => (i >= 1 ? 1000 : 0));
+  const nivel = velas.map((v) => 40 * v.c);
+  const r = M.calcular(velas, oi, { levs: [{ L: 10, w: 1 }], vida: 1e9, mm: 0, nivel });
+  const col = (t) => { let s = 0; for (let b = 0; b < r.B; b++) s += r.gV[b * r.n + t]; return s; };
+  assert.ok(Math.abs(col(20) / col(10) - 1) < 1e-6);   // el tope del OI abierto no recorta por el precio
+});
+
 test("enMapa da por nivel lo mismo que la rejilla del mapa (para el tooltip)", () => {
   const velas = [];
   for (let i = 0; i < 60; i++) velas.push(vela(i, 100 + 4 * Math.sin(i / 5), { bv: 40 + (i % 5) * 5 }));

@@ -289,7 +289,10 @@ function lqMontar(ev, eb, k) {
     return x;
   };
   const velas = leer(ev.ohlcv, k.v.cfg), vb = ev === eb ? velas : leer(eb.ohlcv, k.b.cfg);
-  // OI: se suma el cambio de cada simbolo (no el nivel), para que un exchange que empieza tarde no cree un salto
+  // OI: se suma el cambio de cada simbolo (no el nivel), para que un exchange que empieza tarde no cree un salto.
+  // El OI llega en USD: el cambio se mide en monedas (OI / cierre de la vela) y se valora al cierre de la vela nueva.
+  // En USD una caida del precio parecia cierre de posiciones (BTC 3 dic.: +14.000 BTC de OI en Binance con el OI en
+  // USD a la baja, y el mapa no abria nada en la caida); en una subida, al reves
   const ts = vb.map((v) => v.t), dOI = new Array(ts.length).fill(null), nivel = new Array(ts.length).fill(0);
   const conOI = [];
   for (const s of oi) {
@@ -298,7 +301,7 @@ function lqMontar(ev, eb, k) {
     for (let i = 0; i < ts.length; i++) {
       const x = m.get(ts[i]), y = i > 0 ? m.get(ts[i - 1]) : null;
       if (x != null) nivel[i] += x;   // OI total de la vela: para la fraccion que se cierra
-      if (x != null && y != null) dOI[i] = (dOI[i] || 0) + (x - y);
+      if (x != null && y != null) dOI[i] = (dOI[i] || 0) + (x - y * vb[i].c / vb[i - 1].c);
     }
   }
   const oiCum = new Array(ts.length).fill(null);

@@ -451,7 +451,7 @@ function lqEscala() {
   const e = lq.escalones, rgb = (c) => `rgb(${c.join(",")})`, mx = lq.mxVista || 0;
   if (lqHeat()) {
     $("lqEscalaBarra").style.background = `linear-gradient(90deg, ${C.liqH.paleta.map(([x, c]) => `${c} ${Math.round(Math.pow(x, 1 / LQ_CURVA) * 100)}%`).join(", ")})`;
-    $("lqEscalaTxt").textContent = mx > 0 ? `Least to most loaded in view (yellow: ${lqUsd(mx)}+)` : "Least to most loaded in view";
+    $("lqEscalaTxt").textContent = "Strength: each candle against its own strongest level, then against the strongest in view";
     return;
   }
   $("lqEscalaBarra").style.background = `linear-gradient(90deg, ${e.map((x, j) => `${rgb(x[1])} ${x[0] * 100}% ${(e[j + 1] ? e[j + 1][0] : 1) * 100}%`).join(", ")})`;
@@ -468,7 +468,7 @@ function lqTramosEntre(serie, yArriba, yAbajo) {
   return [Math.max(0, Math.min(lo, hi)), Math.min(B - 1, Math.max(lo, hi))];
 }
 
-// Classic: lo mas cargado de cada vela (todos los precios), una vez por calculo. La fuerza de una casilla es su valor
+// lo mas cargado de cada vela (todos los precios), una vez por calculo. La fuerza de una casilla es su valor
 // frente al de su vela, como las fotos de NexoTrade (en cada una, su franja mas fuerte vale 100): cada momento tiene
 // su rojo aunque valga pocos dolares, y el de despues de una caida no queda apagado por los grupos grandes de antes
 function lqMaxCol() {
@@ -483,9 +483,9 @@ function lqMaxCol() {
 const lqFuerza = (v, t) => { const m = lqMaxCol()[t]; return m > 0 ? v / m : 0; };
 
 // mapa de la vista: filas de lqFila() pixeles con el tramo mas cargado de cada una (r.gZ) y una columna por vela
-// visible (o por pixel si hay mas velas que pixeles). Classic pinta la fuerza (lqFuerza) y, con Colors by view, la mas
-// fuerte de la vista es rojo; Heatmap, los dolares por percentiles de la vista. La intensidad minima es una fraccion de
-// esa escala. En Classic la imagen sale a un
+// visible (o por pixel si hay mas velas que pixeles). Los dos disenos pintan la fuerza (lqFuerza): Classic, con Colors
+// by view, frente a la mas fuerte de la vista (rojo); Heatmap, por percentiles de la vista. La intensidad minima es una
+// fraccion de esa escala. En Classic la imagen sale a un
 // pixel por pixel de pantalla (para la cuadricula) y `extra` pixeles a la derecha repiten la ultima vela: lo pendiente
 // sigue hasta el eje de precios, debajo del perfil
 function lqPintar(serie, ancho, alto, c0, c1, extra = 0) {
@@ -508,7 +508,7 @@ function lqPintar(serie, ancho, alto, c0, c1, extra = 0) {
       // el tramo mas cargado de la fila (no la suma): al alejar el zoom una fila abarca mas tramos
       let v = 0;
       for (let b = tr[0]; b <= tr[1]; b++) if (g[b * n + t] > v) v = g[b * n + t];
-      if (!h) v = lqFuerza(v, t);
+      v = lqFuerza(v, t);
       val[f * outC + k] = v;
       if (v > mx) mx = v;
     }

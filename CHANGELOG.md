@@ -6,7 +6,8 @@ Una entrada por día, la más reciente arriba: fecha, título y qué cambia para
 ## 2026-12-03 — Mapa de liquidaciones más claro y con el OI bien medido en las caídas
 
 **Añadido**
-- **Crypto > Liquidations, colores por fuerza e interruptor Colors by view** (diseño Classic): como NexoTrade, cada
+- **Crypto > Liquidations, colores por fuerza e interruptor Colors by view** (fuerza en Classic y Heatmap; el
+  interruptor, solo en Classic): como NexoTrade, cada
   casilla se pinta por su fuerza, frente a lo más cargado de su propia vela, así que cada momento tiene su franja
   roja aunque valga pocos dólares (antes, lo abierto tras una caída quedaba apagado por los grupos grandes de antes).
   Escalones de color al 35, 60 y 80 %, los de NexoTrade. Encendido, la fuerza se mide además frente a lo más fuerte de

@@ -252,6 +252,8 @@ para cualquier activo del top 250 de CoinGecko con perpetuos en Binance, Bybit, 
   0,86, HYPE 0,81, UNI 0,78, LINK 0,76, BNB 0,75, AAVE 0,72, ONDO 0,72.
 - **Diseño por defecto:** Classic (clave `lqDis2` desde el 3 dic.; la anterior `lqDis` dejaba Heatmap a quien lo
   tenía guardado).
+- **Temporalidad por defecto:** 1h (clave `lqTf2` desde el 3 dic.; antes 1D en `lqTf`, que se guardaba en cada cambio,
+  así que todos la tenían). 1h y 4h son las de fiabilidad más sólida (80 días, 380 bloques de 4 h).
 - **Referencia NexoTrade** (app.nexotrade.com, mapa de liquidaciones, solo BTC en 1 h y 4 h; visto el 3 dic.): modelo
   propio en el servidor; la página trae las «fotos» ya calculadas (una cada 6 h y la última en directo): filas de
   $20 a $40 con fuerza de 0 a 100 relativa a la foto y la hora en que nació cada franja. Velas de Bitget. Apalancamientos

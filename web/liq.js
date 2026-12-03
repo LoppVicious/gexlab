@@ -38,7 +38,7 @@ const LQ_PRESET = {
   scalp: { tf: "15m", levOff: ["5", "10"] },    // alto apalancamiento: niveles pegados al precio
 };
 const lq = {
-  merc: null, sym: store.get("lqSym", "BTC"), tf: store.get("lqTf", "1D"),
+  merc: null, sym: store.get("lqSym", "BTC"), tf: store.get("lqTf2", "1h"),
   exOff: new Set(String(store.get("lqExOff", "")).split(",").filter(Boolean)),
   levOff: new Set(String(store.get("lqLevOff3", "")).split(",").filter(Boolean)),
   // porVista (Classic, interruptor Colors by view): el color es la fuerza de cada casilla (frente a lo mas cargado de su
@@ -139,7 +139,7 @@ function lqControles() {
 function lqSet(cambio) {
   Object.assign(lq, cambio);
   if (cambio.sym && typeof cxTiraLiq === "function") cxTiraLiq();   // la tira de Crypto sigue al activo
-  store.set("lqSym", lq.sym); store.set("lqTf", lq.tf); store.set("lqMin6", lq.min);
+  store.set("lqSym", lq.sym); store.set("lqTf2", lq.tf); store.set("lqMin6", lq.min);
   store.set("lqExOff", [...lq.exOff].join(",")); store.set("lqLevOff3", [...lq.levOff].join(","));
   lqControles();
   lqCargar();

@@ -56,8 +56,9 @@ Una entrada por día, la más reciente arriba: fecha, título y qué cambia para
   Se mide por bloques de 4 horas (en 4 h y diario, por vela): por hora, en las altcoins muchas horas no tienen
   ninguna liquidación real y ese azar tapaba el modelo. En 80 días: ETH 0,89, SOL 0,88, BTC 0,86, HYPE 0,81, UNI 0,78,
   LINK 0,76, BNB 0,75, AAVE 0,72 y ONDO 0,72 (antes, por hora y en Classic, de 0,49 a 0,72).
-- **Crypto > Liquidations, diseño por defecto:** Classic. Se aplica también a quien tenía Heatmap guardado; el
-  botón Heatmap sigue igual y se recuerda.
+- **Crypto > Liquidations, por defecto:** diseño Classic y velas de 1 hora (antes, Heatmap y diario). Se aplica también
+  a quien tenía otros guardados; lo que se elija después se recuerda. 1h y 4h son las temporalidades con la fiabilidad
+  medida sobre más datos (80 días).
 
 ## 2026-11-26 — Expected moves con volumen de la acción, Takes a todo el ancho y con gráficos en oscuro, y mapa de liquidaciones igual en todas las temporalidades
 

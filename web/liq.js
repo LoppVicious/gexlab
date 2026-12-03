@@ -40,6 +40,8 @@ const lq = {
   merc: null, sym: store.get("lqSym", "BTC"), tf: store.get("lqTf", "1D"),
   exOff: new Set(String(store.get("lqExOff", "")).split(",").filter(Boolean)),
   levOff: new Set(String(store.get("lqLevOff3", "")).split(",").filter(Boolean)),
+  // porVista (Classic, interruptor Colors by view): el rojo es lo mas cargado de lo que se ve; apagado, de todo el mapa
+  porVista: String(store.get("lqPorVista", "1")) !== "0",
   min: +store.get("lqMin6", 10), zonas: +store.get("lqZonas", 70), vida: "1", dis: store.get("lqDis", "heat") === "clasico" ? "clasico" : "heat",
   datos: null, clave: "", at: 0, res: null, resClave: "", img: null, imgClave: "",
   chart: null, serie: null, heat: null, prof: null, ctrl: null, error: "", rsi: null,
@@ -109,6 +111,8 @@ function lqControles() {
   $("lqSym").value = lq.sym;
   document.querySelectorAll("#lqTf button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.v === lq.tf)));
   document.querySelectorAll("#lqDis button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.v === lq.dis)));
+  // Colors by view: solo en Classic (Heatmap escala siempre frente a lo que se ve, por percentiles)
+  $("lqVista").setAttribute("aria-checked", String(lq.porVista || lqHeat())); $("lqVista").disabled = lqHeat();
   const a = lqActivo(), ex = lq.merc.exchanges || {};
   const exs = Object.keys(ex).filter((e) => a && a.ex[e]), activos = exs.filter((e) => !lq.exOff.has(e)).length;
   $("lqEx").innerHTML = exs.map((e) => `<button role="checkbox" data-v="${e}" aria-checked="${!lq.exOff.has(e)}">${esc(ex[e])}</button>`).join("");
@@ -426,7 +430,7 @@ const lqColor = (x) => {
 // escala de color, frente a lo que se ve) se hace en lqPintar, con la vista de cada momento
 function lqImagen() {
   if (!lq.res) return;
-  const r = lq.res, clave = [lq.resClave, lq.min, lq.zonas, document.documentElement.dataset.theme, lq.dis].join("|");
+  const r = lq.res, clave = [lq.resClave, lq.min, lq.zonas, document.documentElement.dataset.theme, lq.dis, lq.porVista].join("|");
   if (clave === lq.imgClave) return;
   const B = r.B;
   lq.escalones = lqPaleta(); lq.tabla = lqTabla();
@@ -446,7 +450,8 @@ function lqEscala() {
   }
   const w = 100 / e.length;
   $("lqEscalaBarra").style.background = `linear-gradient(90deg, ${e.map((x, j) => `${rgb(x[1])} ${j * w}% ${(j + 1) * w}%`).join(", ")})`;
-  $("lqEscalaTxt").textContent = mx > 0 ? `Least to most loaded in view (red: ${lqUsd(mx * e[e.length - 1][0])}+)` : "Least to most loaded in view";
+  const donde = lq.porVista ? "in view" : "on the whole map";
+  $("lqEscalaTxt").textContent = mx > 0 ? `Least to most loaded ${donde} (red: ${lqUsd(mx * e[e.length - 1][0])}+)` : `Least to most loaded ${donde}`;
 }
 
 // tramos de precio (de menor a mayor) que caen entre dos filas de pantalla
@@ -456,6 +461,17 @@ function lqTramosEntre(serie, yArriba, yAbajo) {
   const B = lq.res.B, hi = Math.floor((Math.log(pA) - lq.lLo) / lq.paso), lo = Math.floor((Math.log(pB) - lq.lLo) / lq.paso);
   if (hi < 0 || lo >= B) return null;
   return [Math.max(0, Math.min(lo, hi)), Math.min(B - 1, Math.max(lo, hi))];
+}
+
+// lo mas cargado de todo el mapa, una vez por calculo
+function lqMaxTotal() {
+  if (lq.mxTotalClave !== lq.resClave) {
+    const g = lq.res.gZ;
+    let m = 0;
+    for (let i = 0; i < g.length; i++) if (g[i] > m) m = g[i];
+    lq.mxTotal = m; lq.mxTotalClave = lq.resClave;
+  }
+  return lq.mxTotal;
 }
 
 // mapa de la vista: filas de lqFila() pixeles con el tramo mas cargado de cada una (r.gZ) y una columna por vela
@@ -490,6 +506,8 @@ function lqPintar(serie, ancho, alto, c0, c1, extra = 0) {
   // Heatmap: se ve el `zonas` % mas cargado de lo pintado y el amarillo empieza en el percentil 99,5 de la vista: un
   // bloque cargado llega entero a amarillo, no solo su raya mayor. Cada tramo con su color, sin difuminar ni sumar
   // zonas de precio (las dos cosas emborronaban las bandas en nubes)
+  // Classic sin Colors by view: la escala es lo mas cargado de todo el mapa (todas las velas y precios), fija al mover
+  if (!h && !lq.porVista) mx = lqMaxTotal();
   let umbral = (lq.min / 100) * mx, fA = -1, fB = -1;
   if (h && mx > 0) {
     for (let f = 0; f < nb && fA < 0; f++) for (let k = 0; k < outC; k++) if (val[f * outC + k] > 0) { fA = f; break; }
@@ -914,6 +932,12 @@ $("lqMin").addEventListener("input", (e) => {
   $("lqMinV").textContent = v + "%"; lqImagen();
   if (lq.heat) { lq.heat.redraw(); lq.prof.redraw(); }
   if (lq.datos && lq.res) lqLectura();   // lineas y grupos: solo lo que se ve
+});
+$("lqVista").addEventListener("click", () => {
+  lq.porVista = !lq.porVista; store.set("lqPorVista", lq.porVista ? "1" : "0");
+  lqControles(); lqImagen();
+  if (lq.heat) lq.heat.redraw();
+  if (lq.datos && lq.res) lqLectura();
 });
 $("lqMin").addEventListener("change", () => { store.set("lqMin6", lq.min); store.set("lqZonas", lq.zonas); });
 $("lqPreset").addEventListener("click", (e) => {

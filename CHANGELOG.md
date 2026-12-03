@@ -5,6 +5,11 @@ Una entrada por día, la más reciente arriba: fecha, título y qué cambia para
 
 ## 2026-12-03 — Mapa de liquidaciones más claro
 
+**Añadido**
+- **Crypto > Liquidations, interruptor Colors by view** (diseño Classic): encendido, los colores se miden frente a lo
+  más cargado de lo que se ve y, al mover el gráfico, lo más fuerte de la vista pasa a rojo; apagado, frente a lo más
+  cargado de todo el mapa, así que los colores no cambian al moverse. Se recuerda entre visitas.
+
 **Cambiado**
 - **Crypto > Liquidations, diseño Classic:** cuatro colores (turquesa, verde, amarillo y rojo, de menos a más
   cargado) sobre un fondo limpio: lo flojo ya no se pinta en morado claro y las bandas se separan. Cada banda se

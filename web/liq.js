@@ -25,7 +25,7 @@ const LQ_BASE = "1h";
 // lectura: presion a +-10 % del precio y grupos a +-20 %, iguales en todos los marcos (antes, 5 % en 1 h y 10 % en 4 h:
 // las lineas cambiaban al cambiar de marco)
 const LQ_RADIO = 0.1;
-const LQ_BANDA = 2;   // alto en pixeles de cada fila del mapa y del perfil
+const LQ_BANDA = 2;   // Heatmap: alto en pixeles de cada fila del mapa (Classic: LQ_CELDA)
 const LQ_AM_HEAT = 0.25;   // Heatmap: fraccion del reparto por vela (am) de Classic
 // Heatmap, como chartbeyond: solo las ultimas velas abren posiciones (su mapa de 4h empieza unos 140 dias atras; con
 // toda la historia, los largos de enero a junio llenaban de azul lo de debajo del precio)
@@ -390,13 +390,18 @@ function lqVista() {
 // ancho en pixeles del perfil de la derecha (lo usa tambien el margen de la vista)
 const lqAnchoPerfil = (ancho) => Math.round(Math.min(170, Math.max(60, ancho * 0.14)));
 
-// paleta por escalones, como mapaliquidaciones.com (colores del tema, C.liq): morado algo mas claro que el fondo para lo
-// flojo, azul marino, azul, verde, amarillo y rojo. La posicion es la fraccion del mas cargado de la vista
+// paleta por escalones (colores del tema, C.liq): turquesa, verde, amarillo y rojo; lo que no llega a la intensidad
+// minima queda en el fondo, sin color (antes un morado claro lo cubria todo y las bandas no se separaban). La posicion
+// es la fraccion del mas cargado de la vista
 function lqHex(c) { const n = parseInt(String(c).slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
 function lqPaleta() {
   const e = C.liq.escalones;
-  return [0, 0.25, 0.4, 0.56, 0.75, 0.92].map((x, j) => [x, lqHex(e[j])]);
+  return [0, 0.42, 0.7, 0.9].map((x, j) => [x, lqHex(e[j])]);
 }
+// Classic: alto en pixeles de cada celda (y ancho de la rejilla); la ultima fila y columna de cada celda va algo mas
+// oscura, como una cuadricula, para que las bandas se lean como bloques
+const LQ_CELDA = 4;
+const lqFila = () => (lqHeat() ? LQ_BANDA : LQ_CELDA);
 // Heatmap: tabla de 256 colores interpolados entre las paradas de C.liqH.paleta
 function lqTabla() {
   const st = C.liqH.paleta.map(([x, c]) => [x, lqHex(c)]), t = [];
@@ -430,7 +435,7 @@ function lqImagen() {
   lqEscala();
 }
 
-// leyenda: los cinco escalones y, en dolares, desde donde empieza el rojo en la vista
+// leyenda: los escalones y, en dolares, desde donde empieza el rojo en la vista
 function lqEscala() {
   if (!lq.escalones) return;
   const e = lq.escalones, rgb = (c) => `rgb(${c.join(",")})`, mx = lq.mxVista || 0;
@@ -453,29 +458,32 @@ function lqTramosEntre(serie, yArriba, yAbajo) {
   return [Math.max(0, Math.min(lo, hi)), Math.min(B - 1, Math.max(lo, hi))];
 }
 
-// mapa de la vista: filas de LQ_BANDA pixeles con el tramo mas cargado de cada una (r.gZ) y una columna por vela
-// visible (o por pixel si hay mas velas que pixeles). Como en mapaliquidaciones.com, el color es relativo a lo que se
-// ve: el mas cargado de la vista es rojo y cada casilla toma el escalon de su fraccion; la intensidad minima, igual
-function lqPintar(serie, ancho, alto, c0, c1) {
-  const r = lq.res, n = r.n, cols = c1 - c0 + 1;
+// mapa de la vista: filas de lqFila() pixeles con el tramo mas cargado de cada una (r.gZ) y una columna por vela
+// visible (o por pixel si hay mas velas que pixeles). El color es relativo a lo que se ve: el mas cargado de la vista
+// es rojo y cada casilla toma el escalon de su fraccion; la intensidad minima, igual. En Classic la imagen sale a un
+// pixel por pixel de pantalla (para la cuadricula) y `extra` pixeles a la derecha repiten la ultima vela: lo pendiente
+// sigue hasta el eje de precios, debajo del perfil
+function lqPintar(serie, ancho, alto, c0, c1, extra = 0) {
+  const r = lq.res, n = r.n, cols = c1 - c0 + 1, h = lqHeat(), fila = lqFila();
   const pTop = serie.coordinateToPrice(0), pBot = serie.coordinateToPrice(alto);
-  const clave = [lq.imgClave, c0, c1, Math.round(ancho), Math.round(alto), pTop, pBot].join("|");
+  const clave = [lq.imgClave, c0, c1, Math.round(ancho), Math.round(alto), Math.round(extra), pTop, pBot].join("|");
   if (lq.pintado && lq.pintado.clave === clave) return lq.pintado;
-  const outW = Math.max(1, Math.min(cols, Math.ceil(ancho))), outH = Math.max(1, Math.ceil(alto));
-  const nb = Math.ceil(outH / LQ_BANDA), g = r.gZ;
-  const colDe = new Int32Array(outW);
-  for (let k = 0; k < outW; k++) colDe[k] = Math.min(n - 1, c0 + Math.floor(((k + 0.5) * cols) / outW));
-  const val = new Float64Array(nb * outW);
+  const outC = Math.max(1, Math.min(cols, Math.ceil(ancho))), outH = Math.max(1, Math.ceil(alto));
+  const anchoPx = Math.max(1, Math.ceil(ancho)), outW = h ? outC : anchoPx + Math.max(0, Math.ceil(extra));
+  const nb = Math.ceil(outH / fila), g = r.gZ;
+  const colDe = new Int32Array(outC);
+  for (let k = 0; k < outC; k++) colDe[k] = Math.min(n - 1, c0 + Math.floor(((k + 0.5) * cols) / outC));
+  const val = new Float64Array(nb * outC);
   let mx = 0;
   for (let f = 0; f < nb; f++) {
-    const tr = lqTramosEntre(serie, f * LQ_BANDA, (f + 1) * LQ_BANDA);
+    const tr = lqTramosEntre(serie, f * fila, (f + 1) * fila);
     if (!tr) continue;
-    for (let k = 0; k < outW; k++) {
+    for (let k = 0; k < outC; k++) {
       const t = colDe[k];
       // el tramo mas cargado de la fila (no la suma): al alejar el zoom una fila abarca mas tramos
       let v = 0;
       for (let b = tr[0]; b <= tr[1]; b++) if (g[b * n + t] > v) v = g[b * n + t];
-      val[f * outW + k] = v;
+      val[f * outC + k] = v;
       if (v > mx) mx = v;
     }
   }
@@ -483,10 +491,10 @@ function lqPintar(serie, ancho, alto, c0, c1) {
   // bloque cargado llega entero a amarillo, no solo su raya mayor. Cada tramo con su color, sin difuminar ni sumar
   // zonas de precio (las dos cosas emborronaban las bandas en nubes)
   let umbral = (lq.min / 100) * mx, fA = -1, fB = -1;
-  if (lqHeat() && mx > 0) {
-    for (let f = 0; f < nb && fA < 0; f++) for (let k = 0; k < outW; k++) if (val[f * outW + k] > 0) { fA = f; break; }
-    for (let f = nb - 1; f >= 0 && fB < 0; f--) for (let k = 0; k < outW; k++) if (val[f * outW + k] > 0) { fB = f; break; }
-    const m = [], paso = Math.max(1, Math.floor((nb * outW) / 40000));
+  if (h && mx > 0) {
+    for (let f = 0; f < nb && fA < 0; f++) for (let k = 0; k < outC; k++) if (val[f * outC + k] > 0) { fA = f; break; }
+    for (let f = nb - 1; f >= 0 && fB < 0; f--) for (let k = 0; k < outC; k++) if (val[f * outC + k] > 0) { fB = f; break; }
+    const m = [], paso = Math.max(1, Math.floor((nb * outC) / 40000));
     for (let x = 0; x < val.length; x += paso) if (val[x] > 0) m.push(val[x]);
     m.sort((a, b) => a - b);
     // los restos casi nulos no cuentan como zona
@@ -499,20 +507,24 @@ function lqPintar(serie, ancho, alto, c0, c1) {
   const cv = lq.pintado ? lq.pintado.cv : document.createElement("canvas");
   cv.width = outW; cv.height = outH;
   const ctx = cv.getContext("2d"), im = ctx.createImageData(outW, outH), px = im.data;
+  // Classic: columna de valores de cada pixel (los de `extra`, la ultima vela) y lineas de la cuadricula, el color de la
+  // celda llevado un 40 % hacia el fondo
+  const kDe = new Int32Array(outW), fo = lqHex(C.liq.fondo);
+  for (let k = 0; k < outW; k++) kDe[k] = h ? k : k >= anchoPx ? outC - 1 : Math.min(outC - 1, Math.floor((k * outC) / anchoPx));
   if (mx > 0) for (let f = 0; f < nb; f++) {
-    const y0 = f * LQ_BANDA, y1 = Math.min(outH, y0 + LQ_BANDA);
+    const y0 = f * fila, y1 = Math.min(outH, y0 + fila);
     for (let k = 0; k < outW; k++) {
-      const v = val[f * outW + k];
+      const v = val[f * outC + kDe[k]];
       if (!(v > umbral)) continue;
-      const c = lqColor(Math.min(1, v / mx));
+      const c = lqColor(Math.min(1, v / mx)), raya = !h && k % fila === fila - 1;
       for (let y = y0; y < y1; y++) {
-        const o = (y * outW + k) * 4;
-        px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = 255;
+        const o = (y * outW + k) * 4, m = !h && (raya || y === y1 - 1) ? 0.6 : 1;
+        px[o] = c[0] * m + fo[0] * (1 - m); px[o + 1] = c[1] * m + fo[1] * (1 - m); px[o + 2] = c[2] * m + fo[2] * (1 - m); px[o + 3] = 255;
       }
     }
   }
   ctx.putImageData(im, 0, 0);
-  lq.pintado = { clave, cv, yA: fA < 0 ? 0 : fA * LQ_BANDA, yB: fB < 0 ? outH : (fB + 1) * LQ_BANDA };
+  lq.pintado = { clave, cv, yA: fA < 0 ? 0 : fA * fila, yB: fB < 0 ? outH : (fB + 1) * fila };
   return lq.pintado;
 }
 
@@ -533,8 +545,10 @@ class LqHeat {
       if (c1 < c0) return;
       const xA = ts.logicalToCoordinate(c0), xB = ts.logicalToCoordinate(c0 + 1);
       if (xA == null || xB == null) return;
-      const w = xB - xA, left = xA - w / 2, ancho = w * (c1 - c0 + 1);
-      const img = lqPintar(p.series, Math.min(ancho, mediaSize.width), mediaSize.height, c0, c1);
+      const w = xB - xA, left = xA - w / 2, ancho = w * (c1 - c0 + 1), h = lqHeat();
+      // Classic: lo pendiente en la ultima vela sigue hasta el borde derecho dentro de la imagen (con su cuadricula)
+      const extra = !h && c1 === r.n - 1 ? Math.max(0, mediaSize.width - (left + ancho)) : 0;
+      const img = lqPintar(p.series, h ? Math.min(ancho, mediaSize.width) : ancho, mediaSize.height, c0, c1, extra);
       ctx.save();
       ctx.imageSmoothingEnabled = false;
       // Heatmap: base morada desde la primera vela con datos; fuera, el fondo del grafico
@@ -542,17 +556,18 @@ class LqHeat {
       // (la primera con columna de la base de 1 h: en diario, la historia anterior no tiene mapa)
       const xi = left + Math.max(0, r.ini - c0) * w;
       if (lqHeat() && r.ini >= 0) { ctx.fillStyle = C.liqH.base; ctx.fillRect(Math.max(0, xi), img.yA, mediaSize.width, img.yB - img.yA); }
-      ctx.drawImage(img.cv, left, 0, ancho, mediaSize.height);
+      ctx.drawImage(img.cv, left, 0, ancho + extra, mediaSize.height);
       // Heatmap: lo pendiente en la ultima vela sigue hasta el borde derecho (las bandas que el precio no ha barrido)
       const x0 = left + ancho;
-      if (lqHeat() && c1 === r.n - 1 && x0 < mediaSize.width) ctx.drawImage(img.cv, img.cv.width - 1, 0, 1, img.cv.height, x0, 0, mediaSize.width - x0, mediaSize.height);
+      if (h && c1 === r.n - 1 && x0 < mediaSize.width) ctx.drawImage(img.cv, img.cv.width - 1, 0, 1, img.cv.height, x0, 0, mediaSize.width - x0, mediaSize.height);
       ctx.restore();
     });
   }
 }
 
-// perfil: resume toda la vista (como mapaliquidaciones.com): en cada fila, la suma de lo vivo en las velas que se ven,
-// con su propia escala (su barra mayor es roja); la intensidad minima, frente a esa barra
+// perfil: lo pendiente ahora (la ultima vela) por precio, con su propia escala y el color del lado (cortos por encima del
+// precio, largos por debajo). Antes sumaba todas las velas de la vista y pintaba con la paleta del mapa: se confundia
+// con las bandas
 class LqPerfil {
   constructor() { this.p = null; this.view = { zOrder: () => "top", renderer: () => ({ draw: (t) => this.draw(t) }) }; }
   attached(p) { this.p = p; }
@@ -562,32 +577,25 @@ class LqPerfil {
   draw(target) {
     const r = lq.res, p = this.p, d = lq.datos;
     if (!r || !p || !d || !lq.escalones || lqHeat()) return;
-    const vr = lq.chart.timeScale().getVisibleLogicalRange();
-    if (!vr) return;
-    const c0 = Math.max(0, Math.floor(vr.from)), c1 = Math.min(r.n - 1, Math.ceil(vr.to));
-    if (c1 < c0) return;
     target.useMediaCoordinateSpace(({ context: ctx, mediaSize }) => {
       const H = mediaSize.height, W = lqAnchoPerfil(mediaSize.width), right = mediaSize.width - 2;
-      const paso = LQ_BANDA, filas = [], g = r.gZ, n = r.n;
+      const paso = LQ_CELDA, filas = [], g = r.gZ, n = r.n, t = n - 1;
+      const yP = p.series.priceToCoordinate(d.velas[d.velas.length - 1].c);
       let mx = 0;
       for (let y = 0; y < H; y += paso) {
         const tr = lqTramosEntre(p.series, y, y + paso);
         let v = 0;
-        if (tr) for (let t = c0; t <= c1; t++) {
-          let m = 0;
-          for (let b = tr[0]; b <= tr[1]; b++) if (g[b * n + t] > m) m = g[b * n + t];
-          v += m;
-        }
+        if (tr) for (let b = tr[0]; b <= tr[1]; b++) v += g[b * n + t];
         filas.push([y, v]); mx = Math.max(mx, v);
       }
       ctx.save();
-      ctx.fillStyle = C.liq.fondo;
-      ctx.fillRect(right - W, 0, W + 2, H);
       for (const [y, v] of filas) {
-        if (!(mx > 0) || v <= (lq.min / 100) * mx) continue;
-        ctx.fillStyle = `rgb(${lqColor(v / mx).join(",")})`;
-        const wv = (v / mx) * W * 0.95;
-        ctx.fillRect(right - wv, y, wv, paso);
+        if (!(mx > 0) || v <= 0.02 * mx) continue;
+        // por encima del precio, cortos; por debajo, largos. Mas opaco cuanto mas cargado
+        ctx.globalAlpha = 0.45 + 0.55 * (v / mx);
+        ctx.fillStyle = yP != null && y + paso / 2 < yP ? C.liq.cortos : C.liq.largos;
+        const wv = Math.max(2, (v / mx) * W * 0.95);
+        ctx.fillRect(right - wv, y, wv, paso - 1);
       }
       ctx.restore();
     });
@@ -765,10 +773,10 @@ function lqTip(prm) {
   const el = $("lqTip"), r = lq.res, d = lq.datos;
   const fuera = () => { el.hidden = true; };
   if (!r || !d || !prm || !prm.point || prm.logical == null || prm.paneIndex) return fuera();
-  // en Heatmap, a la derecha de la ultima vela se lee lo pendiente (lo que pinta la extension de las bandas)
-  const t = lqHeat() ? Math.min(r.n - 1, Math.round(prm.logical)) : Math.round(prm.logical);
+  // a la derecha de la ultima vela se lee lo pendiente (lo que pinta la extension de las bandas)
+  const t = Math.min(r.n - 1, Math.round(prm.logical));
   if (t < 0 || t >= r.n) return fuera();
-  const fila = Math.floor(prm.point.y / LQ_BANDA), tr = lqTramosEntre(lq.serie, fila * LQ_BANDA, (fila + 1) * LQ_BANDA);
+  const fa = lqFila(), fila = Math.floor(prm.point.y / fa), tr = lqTramosEntre(lq.serie, fila * fa, (fila + 1) * fa);
   if (!tr) return fuera();
   let mx = 0;
   for (let b = tr[0]; b <= tr[1]; b++) mx = Math.max(mx, r.gZ[b * r.n + t]);

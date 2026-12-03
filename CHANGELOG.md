@@ -3,6 +3,15 @@
 Una entrada por día, la más reciente arriba: fecha, título y qué cambia para el usuario (**Añadido**, **Cambiado**,
 **Corregido**). Cada push de ese día amplía la entrada del día. Los detalles técnicos están en los commits.
 
+## 2026-12-03 — Mapa de liquidaciones más claro
+
+**Cambiado**
+- **Crypto > Liquidations, diseño Classic:** cuatro colores (turquesa, verde, amarillo y rojo, de menos a más
+  cargado) sobre un fondo limpio: lo flojo ya no se pinta en morado claro y las bandas se separan. Cada banda se
+  dibuja como una cuadrícula de celdas y lo pendiente sigue hasta el eje de precios. El perfil de la derecha enseña
+  lo pendiente ahora (la última vela) por precio, en el color de su lado: cortos por encima del precio, largos por
+  debajo. Antes sumaba todas las velas de la vista y usaba la paleta del mapa.
+
 ## 2026-11-26 — Expected moves con volumen de la acción, Takes a todo el ancho y con gráficos en oscuro, y mapa de liquidaciones igual en todas las temporalidades
 
 **Añadido**

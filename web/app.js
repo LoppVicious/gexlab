@@ -25,11 +25,14 @@ const THEME_EXTRA = {
   // area: opacidad del relleno del perfil
   dark: { purple: "#8b7cf0", month: "oklch(0.78 0.15 45)", xmonth: "oklch(0.74 0.12 300)", prevClose: "#5b9dff", vt: "#ff8a3d",
     bar: "#9461ff", barOp: 0.55, area: 0.16, vol: ["#34d3b0", "#9461ff", "#ff2f7c", "#f2b632", "#4fa3ff"],
-    // mapa de liquidaciones (web/liq.js): fondo, escalones de menos a mas cargado y velas
-    liq: { fondo: "#1e1733", escalones: ["#2a2246", "#1d3a5c", "#245b80", "#3e9a3a", "#d9bf1d", "#e33a2e"], sube: "#26b85a", baja: "#ef4444" } },
+    // mapa de liquidaciones (web/liq.js): fondo, escalones de menos a mas cargado (turquesa, verde, amarillo, rojo),
+    // velas y perfil de la derecha por lado (cortos por encima del precio, largos por debajo)
+    liq: { fondo: "#111116", escalones: ["#0f7a80", "#12a150", "#c9b20e", "#e0283c"], sube: "#26b85a", baja: "#ef4444",
+      cortos: "#d6c3cf", largos: "#8a6cf5" } },
   light: { purple: "#6a3df0", month: "oklch(0.58 0.17 45)", xmonth: "oklch(0.48 0.16 300)", prevClose: "#1f63c2", vt: "#c2410c",
     bar: "#7b879c", barOp: 0.7, area: 0.22, vol: ["#5145e5", "#6a3df0", "#e11d6a", "#c27c0e", "#0b9b6a"],
-    liq: { fondo: "#f3f0fa", escalones: ["#e2dcf1", "#c3d3e8", "#6f9cc8", "#3f9d3c", "#d6a60a", "#e0362c"], sube: "#16a34a", baja: "#dc2626" } },
+    liq: { fondo: "#fcfcfd", escalones: ["#3fa7ad", "#1f9f55", "#e0b511", "#e0303f"], sube: "#16a34a", baja: "#dc2626",
+      cortos: "#a3889a", largos: "#6a3df0" } },
 };
 // diseno Heatmap del mapa de liquidaciones (web/liq.js): oscuro en los dos temas, como un mapa de calor de terminal.
 // fondo fuera de los datos, base morada bajo el calor, paleta continua de morado a amarillo (posicion: fraccion del

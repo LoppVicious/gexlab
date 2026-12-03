@@ -238,7 +238,7 @@ para cualquier activo del top 250 de CoinGecko con perpetuos en Binance, Bybit, 
 - **Lectura:** bajo el mapa, el veredicto de presión (cortos por encima frente a largos por debajo a ±10 % en todos
   los marcos, `LQ_RADIO`; grupos a ±20 %) y «Nearest liquidity» (el más cercano de los grandes grupos a cada lado); en Details, los tres grupos más
   cargados a cada lado y la fiabilidad del modelo (Good, Fair o Weak según la correlación, en log, entre liquidaciones
-  previstas y reales por vela; la r va en el texto). Las previstas se cuentan aparte de los niveles del mapa
+  previstas y reales; la r va en el texto). Las previstas se cuentan aparte de los niveles del mapa
   (`calcular`): lo abierto en cada vela, sin `desde` (Classic y Heatmap dan lo mismo), con 24 apalancamientos de 5x a
   125x (`DENSO`, pesos de `APAL`) y cada uno repartido entre las entradas posibles de su vela (`anchoPred` 1: de mínimo
   a máximo); la banda se liquida poco a poco según el precio entra en ella, desde la misma vela. `ajuste` lleva las
@@ -247,6 +247,11 @@ para cualquier activo del top 250 de CoinGecko con perpetuos en Binance, Bybit, 
   el 3 dic. (80 días de 1 h): BTC 0,81, ETH 0,79, SOL 0,76, HYPE 0,74, UNI 0,72, LINK 0,69, AAVE 0,67, ONDO 0,65, BNB
   0,64 (antes 0,49-0,72 en Classic y 0,07-0,46 en Heatmap, que juzgaba velas anteriores a `desde` sin nada abierto).
   Techo de referencia: volumen x rango de la vela, sin mapa, da 0,85 en BTC y ETH pero 0,61-0,67 en ONDO, AAVE y BNB.
+  La web mide por bloques de 4 h UTC (en 4 h y diario, cada vela; en 5 y 15 min, las previstas de cada hora base una
+  vez): por hora el azar de las horas sin liquidaciones tapaba el modelo. Por bloques (3 dic.): ETH 0,89, SOL 0,88, BTC
+  0,86, HYPE 0,81, UNI 0,78, LINK 0,76, BNB 0,75, AAVE 0,72, ONDO 0,72.
+- **Diseño por defecto:** Classic (clave `lqDis2` desde el 3 dic.; la anterior `lqDis` dejaba Heatmap a quien lo
+  tenía guardado).
 - **Referencia NexoTrade** (app.nexotrade.com, mapa de liquidaciones, solo BTC en 1 h y 4 h; visto el 3 dic.): modelo
   propio en el servidor; la página trae las «fotos» ya calculadas (una cada 6 h y la última en directo): filas de
   $20 a $40 con fuerza de 0 a 100 relativa a la foto y la hora en que nació cada franja. Velas de Bitget. Apalancamientos

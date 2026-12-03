@@ -44,11 +44,12 @@ const lq = {
   // porVista (Classic, interruptor Colors by view): el color es la fuerza de cada casilla (frente a lo mas cargado de su
   // vela, como las fotos de NexoTrade) medida frente a la mas fuerte de lo que se ve; apagado, la fuerza tal cual
   porVista: String(store.get("lqPorVista", "1")) !== "0",
-  min: +store.get("lqMin6", 10), zonas: +store.get("lqZonas", 70), vida: "1", dis: store.get("lqDis", "heat") === "clasico" ? "clasico" : "heat",
+  min: +store.get("lqMin6", 10), zonas: +store.get("lqZonas", 70), vida: "1", dis: store.get("lqDis2", "clasico") === "heat" ? "heat" : "clasico",
   datos: null, clave: "", at: 0, res: null, resClave: "", img: null, imgClave: "",
   chart: null, serie: null, heat: null, prof: null, ctrl: null, error: "", rsi: null,
 };
-// diseno: "clasico" (escalones de color y perfil a la derecha) o "heat" (paleta continua, bandas que siguen hacia el
+// diseno (lqDis2; Classic por defecto desde el 3 dic., la clave nueva lo aplica tambien a quien tenia Heatmap guardado):
+// "clasico" (escalones de color y perfil a la derecha) o "heat" (paleta continua, bandas que siguen hacia el
 // futuro, sin perfil, maximo y minimo de la vista marcados y RSI debajo; colores en C.liqH)
 const lqHeat = () => lq.dis === "heat";
 
@@ -860,26 +861,25 @@ function lqLectura() {
   const iman = (x, lado) => (x ? `<b>${lqPx(x.p)}</b> ${lado} (${cxPct((x.p / precio - 1) * 100)}, ${lqUsd(x.a)})` : `nothing big ${lado}`);
   $("lqIman").innerHTML = `<b class="${cls}">${veredicto}</b>. Nearest liquidity: ${iman(g.arriba[0], "above")}, ${iman(g.abajo[0], "below")}.`;
   // acierto solo donde hay OI: antes, el mapa sale del volumen y no es el modelo que se juzga. En marcos menores que la
-  // base, las liquidaciones reales se suman por hora y se comparan con las previstas de esa hora
-  let pred = [], real = [];
-  if (r.fino) {
-    const porHora = new Map();
-    d.realL.forEach((x, i) => {
-      const c = r.col[i];
-      if (x == null || c < 0 || c < Math.max(0, rb.desdeOI)) return;
-      porHora.set(c, (porHora.get(c) || 0) + x + d.realS[i]);
-    });
-    for (const [c, x] of porHora) { pred.push(rb.predL[c] + rb.predS[c]); real.push(x); }
-  } else {
-    const i0 = Math.max(0, r.desdeOI);
-    pred = d.realL.map((x, i) => (x == null || i < i0 || r.col[i] < 0 ? 0 : r.predL[i] + r.predS[i]));
-    real = d.realL.map((x, i) => (x == null || i < i0 || r.col[i] < 0 ? null : x + d.realS[i]));
-  }
-  const aj = LQ_MODELO.ajuste(pred, real);
+  // base. Por bloques de 4 h (UTC; en 4 h y diario, cada vela): por hora, en las altcoins un 15-20 % de horas no tienen
+  // ninguna liquidacion real y ese azar tapaba el modelo (3 dic., 80 dias de 1 h: ONDO 0,65 por hora). En 5 y 15 min,
+  // las previstas son las de cada hora base, contadas una vez
+  const BLQ = 4 * 3600, porVela = cfg.s >= BLQ, bloques = new Map(), horas = new Set();
+  d.realL.forEach((x, i) => {
+    const c = r.col[i];
+    if (x == null || c < 0 || c < Math.max(0, rb.desdeOI)) return;
+    const k = porVela ? i : Math.floor(r.tBase[c] / BLQ);
+    let e = bloques.get(k);
+    if (!e) bloques.set(k, (e = { p: 0, r: 0 }));
+    e.r += x + d.realS[i];
+    if (porVela) e.p += r.predL[i] + r.predS[i];
+    else if (!horas.has(c)) { horas.add(c); e.p += rb.predL[c] + rb.predS[c]; }
+  });
+  const bl = [...bloques.values()], aj = LQ_MODELO.ajuste(bl.map((e) => e.p), bl.map((e) => e.r));
   const nota = d.liqPend ? "Loading" : d.liqError ? "Unavailable" : !aj ? "Not enough data" : aj.r >= 0.5 ? "Good" : aj.r >= 0.3 ? "Fair" : "Weak";
   const porQue = d.liqPend ? "Waiting for the real liquidations." : d.liqError ? `Real liquidations unavailable right now (${d.liqError}).`
     : !aj ? "Too few candles with real liquidations to judge." :
-    `How well the liquidations the model expected each candle match the real ones (correlation r = ${fmtNum(aj.r, 2)} over ${fmtNum(aj.n)} ${r.fino ? "hours" : "candles"}). Use the map for zones, not exact amounts.`;
+    `How well the liquidations the model expected match the real ones (correlation r = ${fmtNum(aj.r, 2)} over ${fmtNum(aj.n)} ${porVela ? (cfg.s >= 86400 ? "daily candles" : "4-hour candles") : "4-hour blocks"}). Use the map for zones, not exact amounts.`;
   const desde = rb.desdeOI >= 0 ? new Date(r.tBase[rb.desdeOI] * 1000).toISOString().slice(0, 10) : null;
   const ex = (lq.merc.exchanges || {});
   $("lqRead").innerHTML = `
@@ -914,7 +914,7 @@ $("lqTf").addEventListener("click", (e) => { const b = e.target.closest("button"
 $("lqDis").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b || b.dataset.v === lq.dis) return;
-  lq.dis = b.dataset.v; store.set("lqDis", lq.dis);
+  lq.dis = b.dataset.v; store.set("lqDis2", lq.dis);
   lqControles(); lqTema();
   if (lq.datos) { lqCalcular(); lqVista(); lq.prof.redraw(); }
 });

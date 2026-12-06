@@ -470,19 +470,31 @@ function lqTramosEntre(serie, yArriba, yAbajo) {
   return [Math.max(0, Math.min(lo, hi)), Math.min(B - 1, Math.max(lo, hi))];
 }
 
-// lo mas cargado de cada vela (todos los precios), una vez por calculo. La fuerza de una casilla es su valor
-// frente al de su vela, como las fotos de NexoTrade (en cada una, su franja mas fuerte vale 100): cada momento tiene
-// su rojo aunque valga pocos dolares, y el de despues de una caida no queda apagado por los grupos grandes de antes
+// lo mas cargado de cada vela cerca de su precio, una vez por calculo. La fuerza de una casilla es su valor frente
+// al de su vela, como las fotos de NexoTrade (en cada una, su franja mas fuerte vale 100): cada momento tiene su rojo
+// aunque valga pocos dolares, y el de despues de una caida no queda apagado por los grupos grandes de antes.
+// Solo cuenta lo que esta entre LQ_FUERZA_BAJO por debajo y LQ_FUERZA_ALTO por encima del cierre de la vela, el
+// alcance de las fotos de NexoTrade: con todos los precios, los cortos lejanos (BTC 6 dic.: 55.000-58.000 con el
+// precio en 45.000) marcaban la escala y apagaban lo cercano (50.000 en turquesa; en NexoTrade, rojo). Lo que queda
+// fuera se pinta igual, con la fuerza topada en 1
+const LQ_FUERZA_BAJO = 0.18, LQ_FUERZA_ALTO = 0.12;
 function lqMaxCol() {
   if (lq.mxColClave !== lq.resClave) {
-    const r = lq.res, n = r.n, m = new Float64Array(n);
-    for (let b = 0; b < r.B; b++) for (let t = 0; t < n; t++) { const v = r.gZ[b * n + t]; if (v > m[t]) m[t] = v; }
+    const r = lq.res, n = r.n, m = new Float64Array(n), velas = lq.datos.velas, B = r.B;
+    const lLo = Math.log(r.bordes[0]), paso = (Math.log(r.bordes[B]) - lLo) / B;
+    const binDe = (p) => Math.floor((Math.log(p) - lLo) / paso);
+    for (let t = 0; t < n; t++) {
+      const c = velas[t] && velas[t].c;
+      let b0 = 0, b1 = B - 1;
+      if (c > 0) { b0 = Math.max(0, binDe(c * (1 - LQ_FUERZA_BAJO))); b1 = Math.min(B - 1, binDe(c * (1 + LQ_FUERZA_ALTO))); }
+      for (let b = b0; b <= b1; b++) { const v = r.gZ[b * n + t]; if (v > m[t]) m[t] = v; }
+    }
     lq.mxCol = m; lq.mxColClave = lq.resClave;
   }
   return lq.mxCol;
 }
 // fuerza (0-1) del valor v en la vela t
-const lqFuerza = (v, t) => { const m = lqMaxCol()[t]; return m > 0 ? v / m : 0; };
+const lqFuerza = (v, t) => { const m = lqMaxCol()[t]; return m > 0 ? Math.min(1, v / m) : 0; };
 
 // mapa de la vista: filas de lqFila() pixeles con el tramo mas cargado de cada una (r.gZ) y una columna por vela
 // visible (o por pixel si hay mas velas que pixeles). Los dos disenos pintan la fuerza (lqFuerza): Classic, con Colors

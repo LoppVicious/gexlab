@@ -216,12 +216,7 @@ para cualquier activo del top 250 de CoinGecko con perpetuos en Binance, Bybit, 
   NexoTrade: cada casilla frente a lo más cargado de su vela (`lqMaxCol`, `lqFuerza`; en cada vela su franja más
   fuerte vale 1), con escalones en 35, 60 y 80 % (los de su leyenda) y, con Colors by view, frente a la más fuerte de
   la vista; sin él, la fuerza tal cual. Así cada momento tiene su rojo y lo de después de una caída no queda apagado
-  por los grupos grandes de antes. Lo más cargado de cada vela se busca solo entre un 18 % por debajo y un 12 % por
-  encima de su cierre (`LQ_FUERZA_BAJO`, `LQ_FUERZA_ALTO`), el alcance de las fotos de NexoTrade; lo de fuera se
-  pinta con la fuerza topada en 1. Desde el 6 dic.: con todos los precios, en BTC (6 dic., precio 45.000) la escala
-  la marcaban cortos viejos nunca tocados en 65.600 y 88.900 (+45 % y +97 %) y todo lo cercano salía turquesa
-  (fuerza 0,1-0,27; 50.000, 0,10). Con la ventana, 45.000-49.000 en rojo y 50.000 en 0,44, verde (en la foto de
-  NexoTrade de las 05:00, 44-61 sobre 100). Su fuerza guardada casa con la nuestra casi lineal (potencia 0,8). **Heatmap** pinta
+  por los grupos grandes de antes. Su fuerza guardada casa con la nuestra casi lineal (potencia 0,8). **Heatmap** pinta
   la misma fuerza por vela, con su escala de siempre por percentiles de la vista (amarillo en el 99,5). La intensidad mínima (10 % por
   defecto, `lqMin6`) también es relativa a la vista. La vista inicial: un día en 5 min, tres en 15 min, una semana en
   1 h, un mes en 4 h y ocho meses en diario. Leyenda: los cinco escalones y desde cuántos dólares es rojo en la vista.

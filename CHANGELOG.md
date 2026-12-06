@@ -3,14 +3,6 @@
 Una entrada por día, la más reciente arriba: fecha, título y qué cambia para el usuario (**Añadido**, **Cambiado**,
 **Corregido**). Cada push de ese día amplía la entrada del día. Los detalles técnicos están en los commits.
 
-## 2026-12-06 — Mapa de liquidaciones: colores frente a lo cercano al precio
-
-**Corregido**
-- **Crypto > Liquidations, colores:** la fuerza de cada vela se mide frente a lo más cargado entre un 18 % por
-  debajo y un 12 % por encima de su precio, como NexoTrade. Antes contaban todos los precios y los cortos viejos muy
-  lejanos (en BTC, 65.600 y 88.900 con el precio en 45.000) se llevaban el rojo: todo lo cercano salía turquesa. Lo
-  que queda fuera de ese margen se sigue pintando.
-
 ## 2026-12-03 — Mapa de liquidaciones más claro, con el OI bien medido en las caídas, Classic por defecto y una fiabilidad que se puede creer
 
 **Añadido**

@@ -3,7 +3,8 @@
 .pst-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .pst-dia { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
 .pst-dia select { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; }
-.pst { max-width: 1180px; }
+/* columna centrada de 1180 px: a todo el ancho las imagenes y los textos se hacen enormes */
+.macro.pst-view { width: min(1180px, calc(100% - 56px)); margin-left: auto; margin-right: auto; }
 .pst .empty { color: var(--faint); padding: 40px; text-align: center; }
 .pst-when { margin: 4px 0 10px; color: var(--faint); font-size: 12.5px; }
 .pst-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }

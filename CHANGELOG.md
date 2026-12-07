@@ -19,6 +19,8 @@ Una entrada por día, la más reciente arriba: fecha, título y qué cambia para
   ocupan todo el ancho como el resto.
 - **Sentiment:** el panel de la izquierda (medidor y resumen) ocupaba todo el ancho y el gráfico y la tabla quedaban
   debajo; ahora va en dos columnas como Skew signal y Expected moves, y la página crece con la tabla.
+- **Research:** Social se quedaba en 1180 px pegado a la izquierda; ahora la columna va centrada. En Takes, el
+  editor ocupaba todo el ancho; ahora usa la misma columna de lectura que un Take abierto.
 
 ## 2026-12-03 — Mapa de liquidaciones más claro, con el OI bien medido en las caídas, Classic por defecto y una fiabilidad que se puede creer
 

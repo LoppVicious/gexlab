@@ -3,6 +3,15 @@
 Una entrada por día, la más reciente arriba: fecha, título y qué cambia para el usuario (**Añadido**, **Cambiado**,
 **Corregido**). Cada push de ese día amplía la entrada del día. Los detalles técnicos están en los commits.
 
+## 2026-12-07 — Menú arriba, en una cinta
+
+**Cambiado**
+- **Navegación:** la barra lateral pasa a una cinta arriba de la página, que deja todo el ancho para los gráficos.
+  Summary, Calendar, Crypto y Options Lab van directos; Signals, Volatility, Research, Console y Positioning abren un
+  desplegable al pasar el ratón o con clic, y la sección activa se marca en pastilla. A la derecha, tema, admin,
+  usuario y salir, solo con iconos. En pantallas estrechas la hamburguesa abre toda la navegación en un panel. Ya no
+  hay botón para plegar la barra.
+
 ## 2026-12-03 — Mapa de liquidaciones más claro, con el OI bien medido en las caídas, Classic por defecto y una fiabilidad que se puede creer
 
 **Añadido**

@@ -3759,6 +3759,7 @@ function syncNav() {
   const id = currentNav();
   for (const k of Object.keys(NAV)) { const b = $(k); if (b) { if (k === id) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); } }
   const b = $(id), pt = $("pageTitle");
+  for (const g of document.querySelectorAll("#side .grp")) g.classList.toggle("cur", !!(b && g.contains(b)));
   if (pt && b) { pt.innerHTML = b.querySelector("svg").outerHTML + `<span>${esc(NAV[id].t)}</span>`; document.title = `${NAV[id].t} - GEX Lab`; }
 }
 function applyTheme(t) {
@@ -3781,20 +3782,48 @@ function redrawAll() {
   else if (state.mode === "vol" && typeof renderVol === "function") renderVol();
   else if (TOOLS[state.mode]) TOOLS[state.mode].render();
 }
+/* desplegables de la cinta: se abren al pasar el raton (CSS) o con clic y teclado (clase .open); en pantallas
+   estrechas la hamburguesa abre toda la navegacion en un panel. Tras elegir, .shut evita que el hover lo reabra. */
+function navMenusClose(picked) {
+  for (const g of document.querySelectorAll("#side .grp")) {
+    g.classList.remove("open"); g.querySelector(".gbtn").setAttribute("aria-expanded", "false");
+    if (picked && g.matches(":hover")) g.classList.add("shut");
+  }
+  if (picked) {
+    document.body.classList.remove("side-open"); $("burger").setAttribute("aria-expanded", "false");
+    if (document.activeElement && document.activeElement.closest("#side")) document.activeElement.blur();
+  }
+}
+function navMenusInit() {
+  for (const g of document.querySelectorAll("#side .grp")) {
+    const btn = g.querySelector(".gbtn");
+    btn.addEventListener("click", () => {
+      const on = !g.classList.contains("open");
+      navMenusClose(false);
+      g.classList.toggle("open", on); btn.setAttribute("aria-expanded", on ? "true" : "false");
+    });
+    g.addEventListener("mouseleave", () => { g.classList.remove("shut"); if (g.classList.contains("open")) navMenusClose(false); });
+  }
+  $("burger").addEventListener("click", () => {
+    const on = !document.body.classList.contains("side-open");
+    document.body.classList.toggle("side-open", on); $("burger").setAttribute("aria-expanded", on ? "true" : "false");
+  });
+  document.addEventListener("click", (e) => { if (!e.target.closest("#side .grp")) navMenusClose(false); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    navMenusClose(false); document.body.classList.remove("side-open"); $("burger").setAttribute("aria-expanded", "false");
+  });
+}
 function shellInit() {
   for (const [id, n] of Object.entries(NAV)) {
     const b = $(id); if (!b) continue;
-    b.addEventListener("click", () => { document.body.classList.remove("side-open"); n.go(); });
+    b.addEventListener("click", () => { navMenusClose(true); n.go(); });
   }
   $("themeBtn").addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light"));
   $("themeLbl").textContent = document.documentElement.dataset.theme === "light" ? "Dark theme" : "Light theme";
-  const setMin = (on) => { document.body.classList.toggle("side-min", on); try { localStorage.setItem("gexlab.sidemin", on ? "1" : "0"); } catch { /* */ } };
-  try { setMin(localStorage.getItem("gexlab.sidemin") === "1"); } catch { /* */ }
-  $("sideMin").addEventListener("click", () => { setMin(!document.body.classList.contains("side-min")); setTimeout(redrawAll, 220); });
-  $("burger").addEventListener("click", () => document.body.classList.add("side-open"));
-  $("sideBack").addEventListener("click", () => document.body.classList.remove("side-open"));
+  navMenusInit();
   if (ME) {
-    $("whoBox").hidden = false; $("whoName").textContent = ME.user; $("whoAv").textContent = (ME.user || "?").slice(0, 1);
+    $("whoBox").hidden = false; $("whoBox").title = ME.user; $("whoName").textContent = ME.user; $("whoAv").textContent = (ME.user || "?").slice(0, 1);
     $("logoutNav").hidden = false;
     $("logoutNav").addEventListener("click", () => $("logoutBtn").click());
     if (ME.admin && ME.nube) $("navSocial").hidden = false;

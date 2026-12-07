@@ -293,6 +293,8 @@ tr.off .eye { color: var(--faint); }
 body.ana-mode:not(.view-map) .stage { grid-template-columns: 216px minmax(0, 1fr) 300px; height: max(560px, calc(100vh - var(--nav-h) - 290px)); }
 body.ana-mode:not(.view-map) .hubside { display: block; order: 0; min-height: 0; overflow-y: auto; padding: 16px 10px; border-right: 1px solid var(--line-soft); scrollbar-width: thin; }
 body.ana-mode:not(.view-map) .chartwrap { order: 1; }
+/* el grafico cede alto para que la barra de zoom quepa entera en la .stage (alto fijo, overflow oculto) */
+body.ana-mode:not(.view-map) .chart { min-height: 0; }
 body.ana-mode:not(.view-map) .ladder { order: 2; border-right: 0; border-left: 1px solid var(--line-soft); padding: 20px 20px 16px; }
 body.ana-mode:not(.view-map) #tabMap { display: none; }
 body.view-map .chart-head .tabs { display: none; }

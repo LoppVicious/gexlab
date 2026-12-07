@@ -3,7 +3,7 @@
 Una entrada por día, la más reciente arriba: fecha, título y qué cambia para el usuario (**Añadido**, **Cambiado**,
 **Corregido**). Cada push de ese día amplía la entrada del día. Los detalles técnicos están en los commits.
 
-## 2026-12-07 — Menú arriba, en una cinta, y barra de zoom del Equity Hub entera
+## 2026-12-07 — Menú arriba, en una cinta, y todas las páginas a todo el ancho
 
 **Cambiado**
 - **Navegación:** la barra lateral pasa a una cinta arriba de la página, que deja todo el ancho para los gráficos.
@@ -15,6 +15,10 @@ Una entrada por día, la más reciente arriba: fecha, título y qué cambia para
 **Corregido**
 - **Equity Hub:** la barra de zoom bajo el gráfico salía cortada con la cinta arriba; el gráfico cede alto y se ve
   entera.
+- **Open Interest y Options Lab:** se quedaban en 1480 px pegados a la izquierda, con un hueco a la derecha; ahora
+  ocupan todo el ancho como el resto.
+- **Sentiment:** el panel de la izquierda (medidor y resumen) ocupaba todo el ancho y el gráfico y la tabla quedaban
+  debajo; ahora va en dos columnas como Skew signal y Expected moves, y la página crece con la tabla.
 
 ## 2026-12-03 — Mapa de liquidaciones más claro, con el OI bien medido en las caídas, Classic por defecto y una fiabilidad que se puede creer
 
